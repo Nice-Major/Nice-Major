@@ -131,13 +131,29 @@ def _extract_matched_technologies(candidate: CandidateProfile, job_text: str, ta
         return all_candidate_skills[:6]
 
     clean_words = set(extract_clean_words(job_text))
+    generic_parts = {
+        "platform", "platforms", "deployment", "integration", "enterprise",
+        "production", "systems", "system", "infrastructure", "management",
+        "services", "service", "operations", "operational", "automation",
+        "architecture", "engineering", "support", "analysis", "controls",
+        "frameworks", "workflows", "workflow", "lifecycle", "administration",
+        "prediction", "growth", "intelligence", "access", "based", "compatible",
+    }
     matched: List[str] = []
+    jd_lower = job_text.lower()
 
     for skill in all_candidate_skills:
         skill_lower = skill.lower()
-        if skill_lower in job_text.lower():
+        short_head = re.split(r"\s*[\(\[]", skill_lower, maxsplit=1)[0].strip()
+        if short_head and short_head in jd_lower:
             matched.append(skill)
-        elif any(part in clean_words for part in re.split(r"[\s/,-]+", skill_lower) if len(part) >= 3):
+            continue
+        specific_parts = [
+            part
+            for part in re.split(r"[\s/,&()\-]+", short_head or skill_lower)
+            if len(part) >= 3 and part not in generic_parts
+        ]
+        if any(part in clean_words for part in specific_parts):
             matched.append(skill)
 
     return matched[:8]

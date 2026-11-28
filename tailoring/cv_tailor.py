@@ -219,7 +219,7 @@ def _build_tailored_summary(
             break
 
     if matched_terms:
-        return f"{base_summary.rstrip('.')} Directly aligned with this role across {', '.join(matched_terms)}."
+        return f"{base_summary.rstrip('.')}. Directly aligned with this role across {', '.join(matched_terms)}."
     return base_summary
 
 

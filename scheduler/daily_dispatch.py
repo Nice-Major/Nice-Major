@@ -59,6 +59,38 @@ logger = logging.getLogger("daily_dispatch")
 DISCOVERY_LIMIT = 2000
 MAX_EMAIL_OPPORTUNITIES = 20
 
+_KNOWN_COMPANY_CASING = {
+    "mongodb": "MongoDB",
+    "gitlab": "GitLab",
+    "github": "GitHub",
+    "hashicorp": "HashiCorp",
+    "datadog": "Datadog",
+    "cloudflare": "Cloudflare",
+    "grafana": "Grafana Labs",
+    "openai": "OpenAI",
+    "fastly": "Fastly",
+    "supabase": "Supabase",
+    "zscaler": "Zscaler",
+    "canonical": "Canonical",
+    "elastic": "Elastic",
+    "snyk": "Snyk",
+    "okta": "Okta",
+    "twilio": "Twilio",
+    "stripe": "Stripe",
+}
+
+
+def _format_display_company(raw_company: str) -> str:
+    """Normalizes all-lowercase ATS board slugs into clean display company names."""
+    clean = str(raw_company or "").strip()
+    if not clean:
+        return ""
+    if clean.lower() in _KNOWN_COMPANY_CASING and clean == clean.lower():
+        return _KNOWN_COMPANY_CASING[clean.lower()]
+    if clean == clean.lower():
+        return " ".join(part.capitalize() for part in re.split(r"[\s_-]+", clean) if part)
+    return clean
+
 
 def _source_counts(opportunities: List[Any]) -> Dict[str, int]:
     return dict(Counter(
@@ -344,7 +376,8 @@ def execute_candidate_career_workflow(
             desc = getattr(opp, "description", "") or (opp.get("description", "") if isinstance(opp, dict) else "")
             title = getattr(opp, "title", "Position") or (opp.get("title", "Position") if isinstance(opp, dict) else "Position")
             target_role = score_res.target_role
-            company = getattr(opp, "company", "") or (opp.get("company", "") if isinstance(opp, dict) else "")
+            raw_company = getattr(opp, "company", "") or (opp.get("company", "") if isinstance(opp, dict) else "")
+            company = _format_display_company(raw_company)
 
             # Generate opportunity-specific PDF CV & PDF Cover Letter tied to exact posting title + company + JD
             rich_jd = f"{title} at {company}\n\n{desc}" if desc else f"{title} at {company}"
