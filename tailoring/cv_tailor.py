@@ -143,6 +143,86 @@ def prioritize_skills(
     return [(title, items) for _, title, items in scored_categories]
 
 
+def _rank_experience_for_jd(
+    experience_list: List[Dict[str, Any]],
+    job_text: str = "",
+) -> List[Dict[str, Any]]:
+    """
+    Reorders bullets inside each experience entry by relevance to the target JD
+    so the most directly relevant verified achievements lead every role.
+    Preserves all verified bullets and never invents or alters facts.
+    """
+    keywords = _extract_job_keywords(job_text)
+    if not keywords:
+        return experience_list
+
+    ranked_list: List[Dict[str, Any]] = []
+    for exp in experience_list:
+        exp_copy = dict(exp)
+        raw_bullets = list(exp.get("bullets", []))
+        if len(raw_bullets) > 1:
+            scored_bullets = []
+            for idx, b in enumerate(raw_bullets):
+                b_text = b if isinstance(b, str) else str(b.get("text", ""))
+                score = _score_skill_item(b_text, keywords)
+                scored_bullets.append((score, -idx, b))
+            scored_bullets.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            exp_copy["bullets"] = [b for _, _, b in scored_bullets]
+        ranked_list.append(exp_copy)
+    return ranked_list
+
+
+def _build_tailored_summary(
+    profile: CandidateProfile,
+    lens: RoleLens,
+    job_text: str = "",
+    target_role: str = "",
+    use_llm: bool = False,
+) -> str:
+    """
+    Produces a JD-tailored Professional Summary strictly grounded in `profile`.
+    Uses LLM + Fact Judge when `use_llm=True` and a model token is available,
+    falling back to deterministic JD-matched competency alignment.
+    """
+    base_summary = lens.summary.strip()
+    if not base_summary:
+        return ""
+
+    if use_llm and job_text and job_text.strip():
+        try:
+            from tailoring.llm_tailor import draft_llm_cv_summary
+            llm_summary = draft_llm_cv_summary(profile, job_text=job_text, target_role=target_role or lens.role_key)
+            if llm_summary:
+                return llm_summary
+        except Exception:
+            pass
+
+    if not job_text or not job_text.strip():
+        return base_summary
+
+    keywords = _extract_job_keywords(job_text)
+    if not keywords:
+        return base_summary
+
+    # Extract concise, verified technology tokens present in BOTH the candidate profile and the JD
+    matched_terms: List[str] = []
+    seen = set()
+    for skill in profile.get_skills_flat():
+        if _score_skill_item(skill, keywords) <= 0:
+            continue
+        # Take concise leading name before long parentheticals
+        short = re.split(r"\s*[\(\[]", str(skill), maxsplit=1)[0].strip().rstrip(",;:")
+        if short and 2 <= len(short) <= 45 and short.casefold() not in seen and short.casefold() not in base_summary.casefold():
+            seen.add(short.casefold())
+            matched_terms.append(short)
+        if len(matched_terms) >= 4:
+            break
+
+    if matched_terms:
+        return f"{base_summary.rstrip('.')} Directly aligned with this role across {', '.join(matched_terms)}."
+    return base_summary
+
+
 # ============================================================================
 # 3. Certification Sanitizer (Zero Credly / Zero Tracker Policy)
 # ============================================================================
@@ -849,7 +929,8 @@ def generate_cv(
     candidate: Union[CandidateProfile, Dict[str, Any], str, None],
     job_text: str = "",
     target_role: str = "",
-    output_format: str = "md"
+    output_format: str = "md",
+    use_llm: bool = False,
 ) -> str:
     """
     Primary API generating tailored, single-column, ATS-compliant CVs.
@@ -857,7 +938,8 @@ def generate_cv(
     Conforms to:
     - Global ATS single-column hierarchy (Summary, Competencies, Experience, Certs, Projects, Education)
     - Dynamic persona lens projection via candidate.get_role_lens(target_role)
-    - Dynamic keyword prioritization matching job description
+    - Dynamic keyword prioritization and JD-ranked experience bullets
+    - Optional validation-first LLM summary polishing (when use_llm=True and token configured)
     - Strict Zero External Tracker / No Credly Links policy
     - Ligature sanitization and Windows safe naming
 
@@ -866,6 +948,7 @@ def generate_cv(
         job_text: Optional job description text for keyword prioritization.
         target_role: Target job title (e.g. "DevOps Engineer", "Cloud Solutions Architect").
         output_format: Target format ('md', 'html', 'txt'). Case-insensitive.
+        use_llm: Enable LLM + Fact Judge summary refinement when token is configured.
 
     Returns:
         Rendered CV document string.
@@ -882,9 +965,22 @@ def generate_cv(
     else:
         raise TypeError(f"Expected CandidateProfile, dict, or path, got {type(candidate).__name__}")
 
-    # 2. Project Role Lens (defaults to devops if unknown/empty)
+    # 2. Project Role Lens & apply JD-specific bullet ranking + grounded summary tailoring
     clean_role = str(target_role or "DevOps Engineer").strip()
     lens = cand_profile.get_role_lens(clean_role)
+    if job_text and job_text.strip():
+        base_exp = lens.experience or [e.to_dict() for e in cand_profile.experience]
+        tailored_summary = _build_tailored_summary(
+            cand_profile,
+            lens,
+            job_text=job_text,
+            target_role=clean_role,
+            use_llm=use_llm,
+        )
+        lens_data = dict(lens)
+        lens_data["summary"] = tailored_summary
+        lens_data["experience"] = _rank_experience_for_jd(base_exp, job_text)
+        lens = RoleLens(lens_data)
 
     # 3. Format Resolution
     fmt = str(output_format or "md").strip().lower().lstrip(".")
@@ -909,6 +1005,7 @@ def generate_cv_pdf(
     target_role: str = "",
     output_pdf_path: Optional[Union[str, Path]] = None,
     use_browser: bool = True,
+    use_llm: bool = False,
 ) -> bytes:
     """
     Renders a tailored, single-column, ATS-compliant CV directly into a binary PDF (.pdf).
@@ -916,8 +1013,8 @@ def generate_cv_pdf(
     """
     from tailoring.pdf_renderer import render_html_to_pdf_bytes, render_text_to_pdf_bytes
 
-    html_cv = generate_cv(candidate, job_text=job_text, target_role=target_role, output_format="html")
-    md_cv = generate_cv(candidate, job_text=job_text, target_role=target_role, output_format="md")
+    html_cv = generate_cv(candidate, job_text=job_text, target_role=target_role, output_format="html", use_llm=use_llm)
+    md_cv = generate_cv(candidate, job_text=job_text, target_role=target_role, output_format="md", use_llm=False)
     if use_browser:
         return render_html_to_pdf_bytes(html_cv, fallback_text=md_cv, output_pdf_path=output_pdf_path)
     pdf_bytes = render_text_to_pdf_bytes(md_cv, title=f"CV - {target_role or 'DevOps Engineer'}")

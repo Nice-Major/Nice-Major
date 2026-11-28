@@ -290,11 +290,26 @@ def markdown_to_cv_html(md_text: str, doc_title: str = "Curriculum Vitae") -> st
     in_header = False
     in_list = False
     in_exp_item = False
+    in_section = False
     name = "John Victor Aniekwe"
     headline = "Senior Cloud & Platform Engineer"
     headline_set = False
     contacts: List[str] = []
     mobility_banner = ""
+
+    def _flush_header() -> None:
+        nonlocal in_header
+        if not in_header:
+            return
+        in_header = False
+        contact_spans = "".join([f"<span>{c}</span>" for c in contacts])
+        header_html = f"""<header>
+      <h1>{html.escape(name)}</h1>
+      <div class="role-headline">{html.escape(headline)}</div>
+      <div class="contact-strip">{contact_spans}</div>
+      {mobility_banner}
+    </header>"""
+        html_parts.append(header_html)
 
     i = 0
     while i < len(lines):
@@ -316,7 +331,7 @@ def markdown_to_cv_html(md_text: str, doc_title: str = "Curriculum Vitae") -> st
             continue
 
         # Headline detection: **Headline**
-        if line.startswith("**") and line.endswith("**") and in_header and not headline_set:
+        if line.startswith("**") and line.endswith("**") and in_header and not headline_set and "|" not in line and "@" not in line:
             headline = line[2:-2].strip()
             headline_set = True
             i += 1
@@ -336,31 +351,28 @@ def markdown_to_cv_html(md_text: str, doc_title: str = "Curriculum Vitae") -> st
             i += 1
             continue
 
-        # End of header divider (---)
-        if line == "---" and in_header:
-            in_header = False
-            # Render complete header HTML
-            contact_spans = "".join([f"<span>{c}</span>" for c in contacts])
-            header_html = f"""<header>
-      <h1>{html.escape(name)}</h1>
-      <div class="role-headline">{html.escape(headline)}</div>
-      <div class="contact-strip">{contact_spans}</div>
-      {mobility_banner}
-    </header>"""
-            html_parts.append(header_html)
+        # Horizontal divider (---): ends header if active, otherwise cleanly skipped
+        if line == "---":
+            if in_header:
+                _flush_header()
             i += 1
             continue
 
         # Section Heading: ## SECTION TITLE
         if line.startswith("## "):
+            if in_header:
+                _flush_header()
             if in_list:
                 html_parts.append("</ul>")
                 in_list = False
             if in_exp_item:
                 html_parts.append("</article>")
                 in_exp_item = False
+            if in_section:
+                html_parts.append("</section>")
             sec_title = line[3:].strip()
             html_parts.append(f"<section>\n      <h2>{html.escape(sec_title)}</h2>")
+            in_section = True
             i += 1
             continue
 
@@ -413,10 +425,14 @@ def markdown_to_cv_html(md_text: str, doc_title: str = "Curriculum Vitae") -> st
         html_parts.append(f"<p>{_inline_markdown_to_html(line)}</p>")
         i += 1
 
+    if in_header:
+        _flush_header()
     if in_list:
         html_parts.append("</ul>")
     if in_exp_item:
         html_parts.append("</article>")
+    if in_section:
+        html_parts.append("</section>")
 
     body_html = "\n    ".join(html_parts)
     return CV_HTML_TEMPLATE.format(doc_title=html.escape(doc_title), body_content=body_html)
@@ -428,9 +444,22 @@ def markdown_to_cover_letter_html(md_text: str, doc_title: str = "Cover Letter")
     html_parts: List[str] = []
 
     name = "John Victor Aniekwe"
-    headline = "Senior Cloud & Platform Engineer"
+    headline = ""
     contacts: List[str] = []
     in_header = False
+
+    def _flush_header() -> None:
+        nonlocal in_header
+        if not in_header:
+            return
+        in_header = False
+        contact_spans = "".join([f"<span>{c}</span>" for c in contacts])
+        headline_html = f'\n      <div class="role-headline">{html.escape(headline)}</div>' if headline else ""
+        header_html = f"""<header>
+      <h1>{html.escape(name)}</h1>{headline_html}
+      <div class="contact-strip">{contact_spans}</div>
+    </header>"""
+        html_parts.append(header_html)
 
     i = 0
     while i < len(lines):
@@ -445,26 +474,39 @@ def markdown_to_cover_letter_html(md_text: str, doc_title: str = "Cover Letter")
             i += 1
             continue
 
-        if line.startswith("**") and line.endswith("**") and in_header:
-            headline = line[2:-2].strip()
-            i += 1
-            continue
+        # Flush header when metadata block or salutation begins
+        if in_header and (
+            line == "---"
+            or line.startswith("**Date:**")
+            or line.startswith("Date:")
+            or line.startswith("**To:**")
+            or line.startswith("**Re:**")
+            or line.startswith("Dear ")
+            or line.startswith("To the ")
+        ):
+            _flush_header()
+            if line == "---":
+                i += 1
+                continue
 
-        if in_header and ("|" in line or "@" in line):
-            raw_contacts = [c.strip() for c in line.split("|") if c.strip()]
-            contacts = [_inline_markdown_to_html(c) for c in raw_contacts]
-            i += 1
-            continue
+        if in_header:
+            stripped = line.strip("*").strip()
+            if "|" in stripped or "@" in stripped or "http" in stripped.lower():
+                raw_contacts = [c.strip() for c in stripped.split("|") if c.strip()]
+                contacts.extend([_inline_markdown_to_html(c) for c in raw_contacts])
+                i += 1
+                continue
+            if line.startswith("**") and line.endswith("**") and not headline:
+                headline = stripped
+                i += 1
+                continue
+            if line.startswith("*") and line.endswith("*"):
+                if stripped and stripped not in contacts:
+                    contacts.append(_inline_markdown_to_html(stripped))
+                i += 1
+                continue
 
-        if line == "---" and in_header:
-            in_header = False
-            contact_spans = "".join([f"<span>{c}</span>" for c in contacts])
-            header_html = f"""<header>
-      <h1>{html.escape(name)}</h1>
-      <div class="role-headline">{html.escape(headline)}</div>
-      <div class="contact-strip">{contact_spans}</div>
-    </header>"""
-            html_parts.append(header_html)
+        if line == "---":
             i += 1
             continue
 
@@ -483,17 +525,24 @@ def markdown_to_cover_letter_html(md_text: str, doc_title: str = "Cover Letter")
 
         # Sign-off (Sincerely, / Best regards,)
         if line.lower() in ("sincerely,", "best regards,", "warm regards,"):
-            val_name = lines[i + 1].strip() if i + 1 < len(lines) else name
+            # Skip any blank line between valediction and name
+            next_idx = i + 1
+            while next_idx < len(lines) and not lines[next_idx].strip():
+                next_idx += 1
+            val_name = lines[next_idx].strip().strip("*") if next_idx < len(lines) else name
             html_parts.append(f"""<div class="sign-off">
       <p>{html.escape(line)}</p>
       <p class="name">{html.escape(val_name)}</p>
     </div>""")
-            i += 2
+            i = next_idx + 1
             continue
 
         # Standard paragraph
         html_parts.append(f"<p>{_inline_markdown_to_html(line)}</p>")
         i += 1
+
+    if in_header:
+        _flush_header()
 
     body_html = "\n    ".join(html_parts)
     return COVER_LETTER_HTML_TEMPLATE.format(doc_title=html.escape(doc_title), body_content=body_html)

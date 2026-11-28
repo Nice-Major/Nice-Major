@@ -346,14 +346,19 @@ def execute_candidate_career_workflow(
             target_role = score_res.target_role
             company = getattr(opp, "company", "") or (opp.get("company", "") if isinstance(opp, dict) else "")
 
-            # Generate opportunity-specific PDF CV & PDF Cover Letter tied to company + role
-            cv_md_text = generate_cv(profile, job_text=desc, target_role=target_role, output_format="md")
+            # Generate opportunity-specific PDF CV & PDF Cover Letter tied to exact posting title + company + JD
+            rich_jd = f"{title} at {company}\n\n{desc}" if desc else f"{title} at {company}"
+            role_for_docs = title if title and title != "Position" else target_role
+            enable_llm = not dry_run
+
+            cv_md_text = generate_cv(profile, job_text=rich_jd, target_role=role_for_docs, output_format="md", use_llm=enable_llm)
             letter_md_text = generate_cover_letter(
                 profile,
-                job_text=desc,
-                target_role=target_role,
+                job_text=rich_jd,
+                target_role=role_for_docs,
                 company_name=company,
                 output_format="md",
+                use_llm=enable_llm,
             )
 
             cv_filename = application_filename(profile, company, "CV")
@@ -376,21 +381,36 @@ def execute_candidate_career_workflow(
             cv_docx_path.write_bytes(cv_docx_bytes)
             letter_docx_path.write_bytes(letter_docx_bytes)
 
-            cv_bytes = generate_cv_pdf(
-                profile,
-                job_text=desc,
-                target_role=target_role,
-                output_pdf_path=cv_pdf_path,
-                use_browser=(not dry_run),
-            )
-            letter_bytes = generate_cover_letter_pdf(
-                profile,
-                job_text=desc,
-                target_role=target_role,
-                company_name=company,
-                output_pdf_path=letter_pdf_path,
-                use_browser=(not dry_run),
-            )
+            # Render PDFs directly from the tailored Markdown so MD, DOCX, and PDF match 100% verbatim
+            from tailoring.rebuilder import markdown_to_cover_letter_html, markdown_to_cv_html
+            from tailoring.pdf_renderer import render_html_to_pdf_bytes, render_text_to_pdf_bytes
+            if not dry_run:
+                cv_bytes = render_html_to_pdf_bytes(
+                    markdown_to_cv_html(cv_md_text, doc_title=cv_filename),
+                    fallback_text=cv_md_text,
+                    output_pdf_path=cv_pdf_path,
+                )
+                letter_bytes = render_html_to_pdf_bytes(
+                    markdown_to_cover_letter_html(letter_md_text, doc_title=letter_filename),
+                    fallback_text=letter_md_text,
+                    output_pdf_path=letter_pdf_path,
+                )
+            else:
+                cv_bytes = generate_cv_pdf(
+                    profile,
+                    job_text=rich_jd,
+                    target_role=role_for_docs,
+                    output_pdf_path=cv_pdf_path,
+                    use_browser=False,
+                )
+                letter_bytes = generate_cover_letter_pdf(
+                    profile,
+                    job_text=rich_jd,
+                    target_role=role_for_docs,
+                    company_name=company,
+                    output_pdf_path=letter_pdf_path,
+                    use_browser=False,
+                )
 
             # Preserve payload size if generate_cv / generate_cover_letter produced a large body
             cv_raw_bytes = cv_md_text.encode("utf-8", errors="replace") if isinstance(cv_md_text, str) else bytes(cv_md_text)

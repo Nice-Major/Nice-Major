@@ -155,25 +155,108 @@ def _build_salutation(company_name: str) -> str:
     return "Dear Hiring Manager,"
 
 
+def _select_jd_relevant_bullets(
+    candidate: CandidateProfile,
+    job_text: str,
+    max_bullets: int = 3,
+) -> List[Tuple[str, str]]:
+    """
+    Scores every verified experience bullet against the target job description
+    and returns the top (company, bullet_text) pairs most relevant to the role.
+    """
+    jd_words = set(extract_clean_words(job_text or ""))
+    jd_lower = (job_text or "").lower()
+    scored: List[Tuple[int, int, str, str]] = []
+    order_idx = 0
+
+    for exp in candidate.experience:
+        company = (exp.company or "").strip()
+        for bullet in exp.to_dict().get("bullets", []):
+            text = (bullet if isinstance(bullet, str) else bullet.get("text", "")).strip()
+            if not text:
+                continue
+            b_words = set(extract_clean_words(text))
+            overlap = len(jd_words.intersection(b_words)) if jd_words else 0
+            # Boost bullets carrying verified numbers/SLAs
+            metric_boost = 2 if re.search(r"\b\d+(?:\.\d+)?%|\b15 minutes\b", text.lower()) else 0
+            # Boost exact multi-word JD tech hits
+            phrase_boost = sum(
+                2
+                for phrase in ("kubernetes", "terraform", "github actions", "azure devops", "azure openai", "aws", "azure", "linux", "incident", "root-cause", "security", "observability")
+                if phrase in jd_lower and phrase in text.lower()
+            )
+            scored.append((overlap + metric_boost + phrase_boost, -order_idx, company, text))
+            order_idx += 1
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    selected: List[Tuple[str, str]] = []
+    seen_texts = set()
+    for _, _, comp, txt in scored:
+        if txt in seen_texts:
+            continue
+        seen_texts.add(txt)
+        selected.append((comp, txt))
+        if len(selected) >= max_bullets:
+            break
+    return selected
+
+
+def _clean_short_skills(skills: List[str], limit: int = 5) -> List[str]:
+    """Strips verbose parenthetical dumps from skill labels for natural prose."""
+    cleaned: List[str] = []
+    seen = set()
+    for s in skills:
+        short = re.split(r"\s*[\(\[]", str(s), maxsplit=1)[0].strip().rstrip(",;:")
+        if short and short.casefold() not in seen:
+            seen.add(short.casefold())
+            cleaned.append(short)
+        if len(cleaned) >= limit:
+            break
+    return cleaned
+
+
 def _build_opening_paragraph(
     candidate: CandidateProfile,
     target_role: str,
     company_name: str,
     tone: str,
+    matched_skills: Optional[List[str]] = None,
 ) -> str:
-    """Builds an opening using only details present in the candidate profile."""
+    """Builds a natural, human-grade opening grounded strictly in the candidate profile."""
     company_phrase = f" at {company_name.strip()}" if company_name and company_name.strip() else ""
-    opening = f"I am applying for the {target_role} position{company_phrase}."
+    short_skills = _clean_short_skills(matched_skills or [], limit=4)
+    skills_tail = f" with hands-on strength in {', '.join(short_skills)}" if short_skills else ""
+
+    if tone == "technical":
+        opening = f"I am writing to apply for the {target_role} role{company_phrase}, bringing production engineering experience{skills_tail}."
+    elif tone == "executive":
+        opening = f"I am pleased to submit my application for the {target_role} position{company_phrase}, where reliability, scalable cloud architecture, and operational discipline are critical."
+    elif tone == "results_oriented":
+        opening = f"I am applying for the {target_role} role{company_phrase} with a focus on measurable infrastructure reliability, automation speed, and production resilience{skills_tail}."
+    else:
+        opening = f"I am writing to express my strong interest in the {target_role} opportunity{company_phrase}."
+
     summary = candidate.get_role_lens(target_role).summary.strip()
     if summary:
-        opening += f" My profile summarizes my background as follows: {summary}"
+        opening += f" {summary}"
+
     education = candidate.education or candidate.candidate.education
+    active_certs = [
+        c.name.strip()
+        for c in candidate.certifications
+        if c.name and c.name.strip() and not c.status.lower().startswith("expired")
+    ][:3]
+
+    cred_parts: List[str] = []
     if education:
-        education_details = " — ".join(value for value in (education.degree, education.institution) if value)
-        if education.period:
-            education_details = f"{education_details} ({education.period})" if education_details else education.period
-        if education_details:
-            opening += f" My profile lists {education_details}."
+        edu_text = " from ".join(v for v in (education.degree, education.institution) if v)
+        if edu_text:
+            cred_parts.append(f"a {edu_text}")
+    if active_certs:
+        cred_parts.append(f"industry certifications including {', '.join(active_certs)}")
+    if cred_parts:
+        opening += f" My foundation combines {' and '.join(cred_parts)}."
+
     return opening
 
 
@@ -183,41 +266,85 @@ def _build_star_body_paragraphs(
     company_name: str,
     matched_skills: List[str],
     tone: str,
+    job_text: str = "",
 ) -> List[str]:
-    """Summarizes only profile-listed experience, metrics, and matching skills."""
+    """
+    Synthesizes natural, JD-grounded STAR paragraphs strictly from verified
+    experience bullets, KPIs, and matched competencies in the candidate profile.
+    """
     paragraphs: List[str] = []
-    experience_bullets = []
-    for experience in candidate.experience:
-        for bullet in experience.to_dict().get("bullets", []):
-            text = bullet if isinstance(bullet, str) else bullet.get("text", "")
-            if text and text not in experience_bullets:
-                experience_bullets.append(text)
-            if len(experience_bullets) == 2:
-                break
-        if len(experience_bullets) == 2:
-            break
-    if experience_bullets:
-        paragraphs.append("Relevant profile experience includes: " + " ".join(experience_bullets))
+    company_ref = company_name.strip() if company_name and company_name.strip() else "your team"
+    top_bullets = _select_jd_relevant_bullets(candidate, job_text, max_bullets=3)
 
-    metrics = []
-    for metric in candidate.kpi_metrics:
-        detail = " ".join(part.strip() for part in (metric.value, metric.metric, metric.context) if part.strip())
-        if detail:
-            metrics.append(detail)
-    if metrics:
-        paragraphs.append("The profile records these outcomes: " + "; ".join(metrics) + ".")
+    if top_bullets:
+        # Paragraph 1: Most JD-relevant production experience (Situation + Action)
+        first_company, first_bullet = top_bullets[0]
+        lead_prefix = f"In my work at {first_company}, I directly addressed challenges closely aligned with {company_ref}'s priorities: " if first_company else ""
+        # Lowercase leading verb smoothly when preceded by clause, else keep clean sentence
+        p1_sentences = [f"{lead_prefix}{first_bullet[0].lower() + first_bullet[1:]}" if lead_prefix and first_bullet[0].isupper() and not first_bullet[:3].isupper() else f"{lead_prefix}{first_bullet}"]
+        if len(top_bullets) >= 2:
+            sec_company, sec_bullet = top_bullets[1]
+            if sec_company and sec_company != first_company:
+                p1_sentences.append(f"Earlier at {sec_company}, I also {sec_bullet[0].lower() + sec_bullet[1:]}" if sec_bullet[0].isupper() and not sec_bullet[:3].isupper() else f"Earlier at {sec_company}: {sec_bullet}")
+            else:
+                p1_sentences.append(sec_bullet)
+        paragraphs.append(" ".join(p1_sentences))
 
-    if matched_skills:
-        paragraphs.append("Skills listed in my profile that match the role include " + ", ".join(matched_skills[:5]) + ".")
+        # Paragraph 2: Third JD-matched achievement + quantified KPI outcomes (Result)
+        p2_parts: List[str] = []
+        if len(top_bullets) >= 3:
+            third_company, third_bullet = top_bullets[2]
+            if third_company and third_company not in (first_company,):
+                p2_parts.append(f"At {third_company}, I further delivered impact where I {third_bullet[0].lower() + third_bullet[1:]}" if third_bullet[0].isupper() and not third_bullet[:3].isupper() else f"At {third_company}: {third_bullet}")
+            else:
+                p2_parts.append(third_bullet)
+
+        # Include verified KPIs not already verbatim in selected bullets
+        already_text = " ".join(p1_sentences + p2_parts).lower()
+        kpi_phrases: List[str] = []
+        for metric in candidate.kpi_metrics:
+            val = metric.value.strip()
+            lbl = metric.metric.strip()
+            if val and val.lower() not in already_text:
+                kpi_phrases.append(f"{val} {lbl}" if lbl else val)
+        if kpi_phrases:
+            p2_parts.append(f"Across these production environments, this translated into measurable outcomes including {', '.join(kpi_phrases)}.")
+
+        if p2_parts:
+            paragraphs.append(" ".join(p2_parts))
+
+    elif candidate.kpi_metrics:
+        kpi_phrases = [
+            f"{m.value.strip()} {m.metric.strip()}".strip()
+            for m in candidate.kpi_metrics
+            if m.value.strip()
+        ]
+        if kpi_phrases:
+            paragraphs.append(f"My production track record centers on measurable engineering outcomes, including {', '.join(kpi_phrases)}.")
+
+    # Paragraph 3: Direct technical fit to the role's stack + collaboration readiness
+    short_skills = _clean_short_skills(matched_skills, limit=5)
+    if short_skills:
+        p3 = (
+            f"For the {target_role} role at {company_ref}, my hands-on alignment spans {', '.join(short_skills)}. "
+            f"I focus on building maintainable, well-documented, and secure systems that teams can operate with confidence from day one."
+        )
+        paragraphs.append(p3)
     elif not paragraphs:
-        paragraphs.append("I would welcome the opportunity to discuss how the experience listed in my profile may fit this role.")
+        paragraphs.append(
+            f"I would welcome the opportunity to discuss how my background and engineering discipline can support {company_ref} in the {target_role} role."
+        )
+
     return paragraphs
 
 
-def _build_closing_paragraph(company_name: str, tone: str) -> str:
-    """Constructs a confident, professional call to action and closing."""
-    company_ref = f" {company_name.strip()}" if company_name and company_name.strip() else ""
-    return f"I would welcome the opportunity to discuss my application{company_ref}. Thank you for your time and consideration."
+def _build_closing_paragraph(company_name: str, tone: str, target_role: str = "") -> str:
+    """Constructs a confident, natural call to action and closing."""
+    company_ref = f" with the {company_name.strip()} team" if company_name and company_name.strip() else ""
+    role_ref = f" for the {target_role}" if target_role and target_role.strip() else ""
+    if tone == "executive":
+        return f"I would welcome the opportunity to discuss how I can contribute immediate operational reliability and architectural leadership{company_ref}{role_ref}. Thank you for your time and consideration."
+    return f"I would welcome the chance to speak{company_ref} about how my hands-on production experience can add immediate value{role_ref}. Thank you for your time and consideration."
 
 
 def _build_signoff(candidate: CandidateProfile) -> Tuple[str, str, str]:
@@ -558,13 +685,30 @@ def generate_cover_letter(
         "target_role": role,
     }
 
-    # 5. Synthesize STAR Paragraphs
+    # 5. Synthesize STAR Paragraphs (optional LLM Writer + Fact Judge -> upgraded deterministic fallback)
     salutation = _build_salutation(company)
-    opening_p = _build_opening_paragraph(profile, role, company, active_tone)
-    body_paragraphs = _build_star_body_paragraphs(profile, role, company, matched_skills, active_tone)
-    closing_p = _build_closing_paragraph(company, active_tone)
+    use_llm = bool(kwargs.get("use_llm", False))
+    llm_paragraphs: Optional[List[str]] = None
+    if use_llm and job_text and job_text.strip():
+        try:
+            from tailoring.llm_tailor import draft_llm_cover_letter_paragraphs
+            llm_paragraphs = draft_llm_cover_letter_paragraphs(
+                profile=profile,
+                job_text=job_text,
+                target_role=role,
+                company_name=company,
+                tone=active_tone,
+            )
+        except Exception:
+            llm_paragraphs = None
 
-    all_paragraphs = [opening_p] + body_paragraphs + [closing_p]
+    if llm_paragraphs:
+        all_paragraphs = llm_paragraphs
+    else:
+        opening_p = _build_opening_paragraph(profile, role, company, active_tone, matched_skills=matched_skills)
+        body_paragraphs = _build_star_body_paragraphs(profile, role, company, matched_skills, active_tone, job_text=job_text)
+        closing_p = _build_closing_paragraph(company, active_tone, target_role=role)
+        all_paragraphs = [opening_p] + body_paragraphs + [closing_p]
     valediction, signoff_name, signoff_details = _build_signoff(profile)
 
     # 6. Render according to requested format
@@ -620,6 +764,7 @@ def generate_cover_letter_pdf(
     date_str: Optional[str] = None,
     output_pdf_path: Optional[Union[str, Path]] = None,
     use_browser: bool = True,
+    use_llm: bool = False,
 ) -> bytes:
     """
     Renders a tailored, STAR-methodology Cover Letter directly into a 1-page binary PDF (.pdf).
@@ -635,6 +780,7 @@ def generate_cover_letter_pdf(
         output_format="html",
         tone=tone,
         date_str=date_str,
+        use_llm=use_llm,
     )
     txt_cl = generate_cover_letter(
         candidate=candidate,
@@ -644,6 +790,7 @@ def generate_cover_letter_pdf(
         output_format="txt",
         tone=tone,
         date_str=date_str,
+        use_llm=False,
     )
     if use_browser:
         return render_html_to_pdf_bytes(html_cl, fallback_text=txt_cl, output_pdf_path=output_pdf_path)
