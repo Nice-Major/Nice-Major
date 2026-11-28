@@ -140,6 +140,39 @@ def create_parser() -> argparse.ArgumentParser:
     apply_parser.add_argument("--json", action="store_true", help="Output result summary as JSON")
 
     # ------------------------------------------------------------------------
+    # Subcommand: discover (Cross-Company Multi-ATS Role Search)
+    # ------------------------------------------------------------------------
+    discover_parser = subparsers.add_parser(
+        "discover",
+        help="Search across multiple ATS job boards by role title and eligibility filters without specifying company names.",
+        description=(
+            "Discovers and rotates through companies across Greenhouse, Lever, Ashby, SmartRecruiters, "
+            "Workable, and Personio sequentially or randomly using configured target role titles and "
+            "eligibility filters. Defaults to offline --dry-run preview; pass --live for live ATS queries."
+        ),
+    )
+    discover_parser.add_argument("--live", action="store_true", help="Query live public ATS endpoints (default is offline dry-run preview)")
+    discover_parser.add_argument("--dry-run", action="store_true", default=None, help="Preview planned batches and offline synthetic matches without network calls")
+    discover_parser.add_argument("--mode", choices=["sequential", "random"], default="sequential", help="Board rotation mode across companies (sequential or random)")
+    discover_parser.add_argument("--seed", type=str, default=None, help="Optional deterministic seed for random rotation mode")
+    discover_parser.add_argument(
+        "--ats",
+        type=str,
+        default="greenhouse,lever,ashby,smartrecruiters,workable,personio",
+        help="Comma-separated ATS providers to scan",
+    )
+    discover_parser.add_argument("--role", nargs="+", default=None, help="One or more role titles to search for (defaults to profile-data.json targetTitles)")
+    discover_parser.add_argument("--boards", type=int, default=40, help="Maximum company boards to scan per ATS provider in this run")
+    discover_parser.add_argument("--limit", type=int, default=30, help="Maximum ranked eligible opportunities to display")
+    discover_parser.add_argument("--sync-catalog", action="store_true", help="Force refresh of MIT open ATS company catalogs")
+    discover_parser.add_argument("--new-only", action="store_true", help="Suppress postings already recorded in output/state/opportunity_history.json")
+    discover_parser.add_argument("--verify-links", action="store_true", help="Run secondary HTTP page verification on matched ATS posting URLs")
+    discover_parser.add_argument("--no-save-state", action="store_true", help="Do not update board health or advance rotation cursors in output/state/")
+    discover_parser.add_argument("--registry-path", type=str, default=None, help="Override path to ats_board_registry.json")
+    discover_parser.add_argument("--profile", type=str, default=None, help="Path to custom candidate profile JSON file")
+    discover_parser.add_argument("--json", action="store_true", help="Output discovery telemetry and matched jobs as JSON")
+
+    # ------------------------------------------------------------------------
     # Subcommand: digest
     # ------------------------------------------------------------------------
     digest_parser = subparsers.add_parser(
@@ -935,6 +968,213 @@ def evaluate_from_stdin(text: str) -> int:
         return 1
 
 
+def handle_discover(args: argparse.Namespace) -> int:
+    """
+    Executes the 'discover' subcommand: role-title-driven cross-company ATS search
+    with sequential or seeded-random company rotation and zero company names required.
+    """
+    from discovery.ats_providers import run_multi_ats_discovery
+    from discovery.board_registry import (
+        BoardRegistry,
+        DEFAULT_REGISTRY_PATH,
+        SUPPORTED_ATS_PROVIDERS,
+    )
+    from discovery.filters import filter_opportunities
+    from discovery.sources import (
+        COMPANY_BOARD_CATALOG_PATH,
+        extract_profile_target_roles,
+        fetch_opportunities,
+    )
+    from discovery.verifier import verify_opportunities
+    from scheduler.opportunity_history import filter_new_opportunities
+
+    try:
+        profile = load_profile(args.profile, allow_fallback=True)
+    except Exception as e:
+        sys.stderr.write(f"Error loading candidate profile: {e}\n")
+        return 1
+
+    custom_roles = bool(args.role)
+    target_roles = [r.strip() for r in (args.role or []) if r and r.strip()]
+    if not target_roles:
+        target_roles = extract_profile_target_roles(profile)
+
+    providers = [
+        p.strip().casefold()
+        for p in str(args.ats or "").split(",")
+        if p.strip().casefold() in SUPPORTED_ATS_PROVIDERS
+    ]
+    if not providers:
+        sys.stderr.write(
+            f"Error: No valid ATS providers specified. Choose from: {', '.join(SUPPORTED_ATS_PROVIDERS)}\n"
+        )
+        return 1
+
+    is_live = bool(args.live) and not bool(args.dry_run)
+    reg_path = Path(args.registry_path) if args.registry_path else DEFAULT_REGISTRY_PATH
+    boards_per_ats = max(1, int(args.boards or 40))
+
+    if not is_live:
+        # Offline dry-run: preview planned batches from local registry + synthetic sample matches
+        reg = BoardRegistry.load(reg_path)
+        reg.bootstrap_curated(curated_path=COMPANY_BOARD_CATALOG_PATH)
+        preview_telemetry: Dict[str, Dict[str, Any]] = {}
+        for prov in providers:
+            batch = reg.select_batch(prov, batch_size=boards_per_ats, mode=args.mode, seed=args.seed)
+            summary = reg.provider_summary(prov)
+            preview_telemetry[prov] = {
+                "provider": prov,
+                "mode": args.mode,
+                "catalog_total": summary["total"],
+                "planned": len(batch),
+                "scanned": 0,
+                "live_200": 0,
+                "empty_200": 0,
+                "failed_404": 0,
+                "rate_limited": 0,
+                "errors": 0,
+                "title_matched": 0,
+                "eligible": 0,
+                "stopped_reason": "dry_run_preview",
+                "sample_boards": [b["slug"] for b in batch[:5]],
+            }
+        synth = fetch_opportunities(query_roles=target_roles, dry_run=True, offline_mode=True, limit=args.limit)
+        eligible = filter_opportunities(synth, candidate=profile)
+        ranked = []
+        for opp in eligible:
+            text = f"{opp.title} | {opp.location}\n\n{opp.description}"
+            score_res = evaluate_job(profile, text)
+            ranked.append((opp, score_res))
+        ranked.sort(key=lambda x: x[1].overall_score, reverse=True)
+        top_items = ranked[: args.limit]
+        payload = {
+            "mode": "dry_run",
+            "rotation_mode": args.mode,
+            "query_roles": target_roles,
+            "providers": providers,
+            "telemetry": preview_telemetry,
+            "opportunities_count": len(top_items),
+            "opportunities": [
+                {
+                    "title": o.title,
+                    "company": o.company,
+                    "source": o.source,
+                    "location": o.location,
+                    "url": o.url,
+                    "posted_date": o.posted_date,
+                    "fit_score": round(r.overall_score, 1),
+                    "target_role": r.target_role,
+                }
+                for o, r in top_items
+            ],
+        }
+        if args.json:
+            print(json.dumps(payload, indent=2))
+            return 0
+        print("\n" + "=" * 88)
+        print(f"CROSS-COMPANY ATS DISCOVERY [DRY-RUN PREVIEW | mode={args.mode}]")
+        print("=" * 88)
+        print(f"Target Roles ({len(target_roles)}): {', '.join(target_roles[:6])}{' ...' if len(target_roles) > 6 else ''}")
+        print("-" * 88)
+        print(f"{'ATS Provider':<18} {'Catalog':>8} {'Planned':>8} {'Sample Boards (next due)'}")
+        for prov, tel in preview_telemetry.items():
+            sample = ", ".join(tel["sample_boards"]) or "(will sync on --live)"
+            print(f"{prov:<18} {tel['catalog_total']:>8} {tel['planned']:>8}  {sample}")
+        print("-" * 88)
+        print(f"Offline Synthetic Matches: {len(top_items)} eligible posting(s). Re-run with --live to query real ATS boards.")
+        print("=" * 88 + "\n")
+        return 0
+
+    # Live multi-ATS discovery (no email sent)
+    save_state = not bool(args.no_save_state)
+    opps, telemetry = run_multi_ats_discovery(
+        providers=providers,
+        registry_path=reg_path,
+        curated_path=COMPANY_BOARD_CATALOG_PATH,
+        query_roles=target_roles,
+        boards_per_provider=boards_per_ats,
+        mode=args.mode,
+        seed=args.seed,
+        save_state=save_state,
+        sync_catalog=True,
+        force_sync=bool(args.sync_catalog),
+        limit=max(2000, args.limit * 20),
+    )
+    eligible = filter_opportunities(opps, candidate=profile)
+    suppressed = 0
+    if args.new_only:
+        history_path = get_settings().output_dir / "state" / "opportunity_history.json"
+        eligible, suppressed = filter_new_opportunities(eligible, history_path)
+    if args.verify_links and eligible:
+        eligible = [o for o in verify_opportunities(eligible, offline_mode=False) if getattr(o, "is_active", True)]
+
+    ranked = []
+    for opp in eligible:
+        text = f"{opp.title} | {opp.location}\n\n{opp.description}" if opp.description else f"{opp.title} | {opp.location}"
+        score_res = evaluate_job(profile, text)
+        # Preserve all eligible matches when user supplied custom --role titles
+        if custom_roles or score_res.overall_score > 0:
+            ranked.append((opp, score_res))
+    ranked.sort(key=lambda x: x[1].overall_score, reverse=True)
+    top_items = ranked[: args.limit]
+
+    payload = {
+        "mode": "live",
+        "rotation_mode": args.mode,
+        "query_roles": target_roles,
+        "providers": providers,
+        "state_saved": save_state,
+        "telemetry": telemetry,
+        "title_matched_total": len(opps),
+        "eligible_total": len(eligible),
+        "suppressed_previously_sent": suppressed,
+        "opportunities_count": len(top_items),
+        "opportunities": [
+            {
+                "title": o.title,
+                "company": o.company,
+                "source": o.source,
+                "location": o.location,
+                "url": o.url,
+                "posted_date": o.posted_date,
+                "fit_score": round(r.overall_score, 1),
+                "target_role": r.target_role,
+            }
+            for o, r in top_items
+        ],
+    }
+
+    if args.json:
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    print("\n" + "=" * 96)
+    print(f"CROSS-COMPANY ATS DISCOVERY [LIVE | mode={args.mode} | boards/ATS={boards_per_ats} | email=OFF]")
+    print("=" * 96)
+    print(f"Target Roles ({len(target_roles)}): {', '.join(target_roles[:6])}{' ...' if len(target_roles) > 6 else ''}")
+    print("-" * 96)
+    print(
+        f"{'ATS':<16} {'Catalog':>8} {'Scanned':>8} {'Live200':>8} {'Empty':>6} "
+        f"{'404/Err':>8} {'429':>4} {'Matched':>8} {'Elig':>6} {'Sec':>6} {'Status'}"
+    )
+    for prov, tel in telemetry.items():
+        errs = int(tel.get("failed_404", 0)) + int(tel.get("errors", 0))
+        print(
+            f"{prov:<16} {tel.get('catalog_total', 0):>8} {tel.get('scanned', 0):>8} "
+            f"{tel.get('live_200', 0):>8} {tel.get('empty_200', 0):>6} {errs:>8} "
+            f"{tel.get('rate_limited', 0):>4} {tel.get('title_matched', 0):>8} "
+            f"{tel.get('eligible', 0):>6} {tel.get('elapsed_sec', 0):>5.1f}s {tel.get('stopped_reason', 'ok')}"
+        )
+    print("-" * 96)
+    print(f"Top Eligible Matches ({len(top_items)} of {len(eligible)} eligible / {len(opps)} title-matched):")
+    for idx, (opp, res) in enumerate(top_items, 1):
+        print(f"  {idx:>2}. [{res.overall_score:>5.1f}%] [{opp.source}] {opp.title} — {opp.company}")
+        print(f"      Location: {opp.location or 'Not specified'} | Posted: {opp.posted_date or 'N/A'}")
+        print(f"      URL:      {opp.url}")
+    print("=" * 96 + "\n")
+    return 0
+
+
 def handle_rebuild(args: argparse.Namespace) -> int:
     """Executes the 'rebuild' (alias: 'render') subcommand."""
     from tailoring.rebuilder import rebuild_opportunity_package
@@ -1047,6 +1287,8 @@ def run_cli(args: Optional[List[str]] = None) -> int:
         return handle_tailor(parsed_args)
     elif subcmd == "apply":
         return handle_apply(parsed_args)
+    elif subcmd == "discover":
+        return handle_discover(parsed_args)
     elif subcmd == "digest":
         return handle_digest(parsed_args)
     elif subcmd == "audit":

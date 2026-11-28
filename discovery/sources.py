@@ -24,10 +24,59 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
-from config.settings import load_dotenv_file, settings
+from config.settings import load_dotenv_file, parse_bool, settings
+from discovery.ats_providers import (
+    ATS_PROVIDER_PROFILES,
+    build_board_url,
+    filter_role_matches,
+    parse_provider_postings,
+    run_multi_ats_discovery,
+)
+from discovery.board_registry import (
+    BoardRegistry,
+    DEFAULT_REGISTRY_PATH,
+    SUPPORTED_ATS_PROVIDERS,
+)
 from discovery.models import JobOpportunity, JobQueryParams, Opportunity
 
 logger = logging.getLogger(__name__)
+_LAST_ATS_TELEMETRY: Dict[str, Dict[str, Any]] = {}
+
+
+def get_last_ats_telemetry() -> Dict[str, Dict[str, Any]]:
+    """Returns a shallow copy of the most recent live cross-company ATS telemetry."""
+    return {k: dict(v) for k, v in _LAST_ATS_TELEMETRY.items()}
+
+
+def extract_profile_target_roles(profile: Any) -> List[str]:
+    """
+    Extracts configured role titles from the candidate's Single Source of Truth
+    (`roleCategories.*.targetTitles`), falling back to CANONICAL_TARGET_ROLES.
+    """
+    titles: List[str] = []
+    seen = set()
+
+    role_cats = None
+    if isinstance(profile, dict):
+        role_cats = profile.get("roleCategories") or profile.get("role_categories")
+    elif profile is not None:
+        role_cats = getattr(profile, "role_categories", None) or getattr(profile, "roleCategories", None)
+
+    if isinstance(role_cats, dict):
+        for cat in role_cats.values():
+            raw_titles = None
+            if isinstance(cat, dict):
+                raw_titles = cat.get("targetTitles") or cat.get("target_titles")
+            else:
+                raw_titles = getattr(cat, "target_titles", None) or getattr(cat, "targetTitles", None)
+            if isinstance(raw_titles, (list, tuple)):
+                for title in raw_titles:
+                    cleaned = str(title or "").strip()
+                    if cleaned and cleaned.casefold() not in seen:
+                        seen.add(cleaned.casefold())
+                        titles.append(cleaned)
+
+    return titles if titles else list(CANONICAL_TARGET_ROLES)
 
 USER_AGENT: str = "CareerAutomation/1.0 (+https://nice-major.github.io/Nice-Major/; OpportunityDiscovery)"
 DEFAULT_MAX_RESPONSE_BYTES = 512 * 1024
@@ -818,14 +867,7 @@ class CompanyBoardAdapter(BaseSourceAdapter):
         self.env_var = env_var
 
     def _board_url(self, board: str) -> str:
-        if self.source_id == "greenhouse":
-            return f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true"
-        if self.source_id == "lever":
-            is_eu = board.casefold().startswith("eu:")
-            site_name = board[3:] if is_eu else board
-            api_host = "api.eu.lever.co" if is_eu else "api.lever.co"
-            return f"https://{api_host}/v0/postings/{site_name}?mode=json"
-        return f"https://api.ashbyhq.com/posting-api/job-board/{board}"
+        return build_board_url(self.source_id, board)
 
     def fetch(
         self,
@@ -869,6 +911,22 @@ class CompanyBoardAdapter(BaseSourceAdapter):
                     logger.warning("%s board '%s' returned HTTP %d.", self.name, board, status)
                 continue
             try:
+                if self.source_id in {"smartrecruiters", "workable", "personio"}:
+                    detail_fn = (
+                        (lambda detail_url, t=timeout, mb=COMPANY_BOARD_MAX_RESPONSE_BYTES: self.fetch_url(detail_url, timeout=t, max_bytes=mb))
+                        if self.source_id == "smartrecruiters"
+                        else None
+                    )
+                    board_opportunities = parse_provider_postings(
+                        self.source_id,
+                        board,
+                        board_company,
+                        body,
+                        detail_fetcher=detail_fn,
+                        query_roles=query_roles,
+                    )
+                    opportunities_by_board.append(_filter_roles(board_opportunities, query_roles))
+                    continue
                 payload = json.loads(body.decode("utf-8"))
                 if self.source_id == "greenhouse":
                     postings = payload.get("jobs", [])
@@ -951,29 +1009,7 @@ def _filter_roles(
     opportunities: List[JobOpportunity],
     query_roles: Optional[List[str]],
 ) -> List[JobOpportunity]:
-    if not query_roles:
-        return opportunities
-    terms = set()
-    for role in query_roles:
-        normalized = role.casefold()
-        if any(keyword in normalized for keyword in ("devops", "dev(sec)ops")):
-            terms.update(("devops", "devsecops", "platform", "site reliability", "sre"))
-        if "cloud" in normalized:
-            terms.add("cloud")
-        if any(keyword in normalized for keyword in ("system", "infrastructure")):
-            terms.update(("system", "infrastructure", "administrator", "linux"))
-        if any(keyword in normalized for keyword in ("support", "specialist")):
-            terms.update(("support", "specialist", "it administrator"))
-        if not terms:
-            terms.update(re.findall(r"[a-z0-9]+", normalized))
-    return [
-        opportunity
-        for opportunity in opportunities
-        if any(
-            term in f"{opportunity.title} {' '.join(opportunity.tags)}".casefold()
-            for term in terms
-        )
-    ]
+    return filter_role_matches(opportunities, query_roles)
 
 
 class RssFeedAdapter(BaseSourceAdapter):
@@ -1170,6 +1206,9 @@ class AdapterRegistry:
         self.register(CompanyBoardAdapter("greenhouse", "Greenhouse Public Job Boards", "GREENHOUSE_BOARD_TOKENS"))
         self.register(CompanyBoardAdapter("lever", "Lever Public Job Boards", "LEVER_SITE_NAMES"))
         self.register(CompanyBoardAdapter("ashby", "Ashby Public Job Boards", "ASHBY_BOARD_NAMES"))
+        self.register(CompanyBoardAdapter("smartrecruiters", "SmartRecruiters Public Job Boards", "SMARTRECRUITERS_COMPANY_IDS"))
+        self.register(CompanyBoardAdapter("workable", "Workable Public Job Boards", "WORKABLE_ACCOUNT_SLUGS"))
+        self.register(CompanyBoardAdapter("personio", "Personio Public Job Boards", "PERSONIO_SUBDOMAINS"))
 
     def register(self, adapter: BaseSourceAdapter) -> None:
         self._adapters[adapter.source_id.lower()] = adapter
@@ -1233,6 +1272,9 @@ def fetch_opportunities(
     # Live discovery execution across registered source adapters.
     # Preserve per-source batches so a large feed cannot consume the global limit
     # before the remaining providers have contributed.
+    global _LAST_ATS_TELEMETRY
+    _LAST_ATS_TELEMETRY = {}
+
     source_batches: List[List[JobOpportunity]] = []
     adapters_to_use: List[BaseSourceAdapter] = []
 
@@ -1248,14 +1290,117 @@ def fetch_opportunities(
             a for a in registry.get_all() if not isinstance(a, SyntheticSourceAdapter)
         ]
 
-    for adapter in adapters_to_use:
+    ats_enabled_raw = kwargs.get("ats_discovery_enabled")
+    if ats_enabled_raw is None:
+        ats_enabled_env = _source_setting("ATS_DISCOVERY_ENABLED")
+        ats_discovery_enabled = parse_bool(ats_enabled_env, default=True) if ats_enabled_env else True
+    else:
+        ats_discovery_enabled = bool(ats_enabled_raw)
+
+    ats_provider_set = set(SUPPORTED_ATS_PROVIDERS)
+    non_ats_adapters = [a for a in adapters_to_use if a.source_id not in ats_provider_set]
+    ats_adapters = [a for a in adapters_to_use if a.source_id in ats_provider_set]
+
+    non_ats_collected: List[JobOpportunity] = []
+    for adapter in non_ats_adapters:
         try:
             found = adapter.fetch(query_roles=roles_to_query, limit=limit)
             normalized_source = normalize_opportunities(found)
             source_batches.append(normalized_source)
+            non_ats_collected.extend(normalized_source)
             logger.info("Discovery source %s returned %d valid postings.", adapter.source_id, len(normalized_source))
         except Exception as e:
             logger.warning(f"Adapter '{adapter.name}' failed during fetch: {e}")
+
+    if ats_adapters and ats_discovery_enabled:
+        configured_ats_env = _source_setting("ATS_PROVIDERS")
+        if sources:
+            ats_providers_to_run = [a.source_id for a in ats_adapters]
+        elif configured_ats_env:
+            requested = [p.strip().casefold() for p in configured_ats_env.split(",") if p.strip()]
+            ats_providers_to_run = [p for p in requested if p in ats_provider_set]
+        else:
+            ats_providers_to_run = [a.source_id for a in ats_adapters]
+
+        reg_path_val = kwargs.get("ats_registry_path") or _source_setting("ATS_REGISTRY_PATH")
+        reg_path = Path(reg_path_val) if reg_path_val else DEFAULT_REGISTRY_PATH
+        save_state = bool(kwargs.get("save_ats_state", True))
+
+        # Opportunistically harvest any ATS board URLs discovered by non-ATS public feeds
+        if non_ats_collected and save_state:
+            try:
+                reg = BoardRegistry.load(reg_path)
+                harvested = reg.harvest_from_opportunities(non_ats_collected)
+                if harvested:
+                    reg.save()
+                    logger.info("Harvested %d new ATS board slug(s) from public feeds.", harvested)
+            except Exception as exc:
+                logger.debug("ATS URL harvesting skipped: %s", exc)
+
+        rotation_mode = str(kwargs.get("ats_rotation_mode") or _source_setting("ATS_ROTATION_MODE") or "sequential").strip().lower()
+        try:
+            boards_per_provider = int(kwargs.get("ats_boards_per_provider") or _source_setting("ATS_BOARDS_PER_PROVIDER") or 40)
+        except (ValueError, TypeError):
+            boards_per_provider = 40
+        try:
+            catalog_sync_days = int(_source_setting("ATS_CATALOG_SYNC_DAYS") or 7)
+        except (ValueError, TypeError):
+            catalog_sync_days = 7
+
+        env_boards_map = {
+            prov: [b.strip() for b in _source_setting(ATS_PROVIDER_PROFILES[prov].env_var).split(",") if b.strip()]
+            for prov in ats_providers_to_run
+        }
+
+        try:
+            ats_opps, ats_tel = run_multi_ats_discovery(
+                providers=ats_providers_to_run,
+                registry_path=reg_path,
+                curated_path=COMPANY_BOARD_CATALOG_PATH,
+                env_boards_by_provider=env_boards_map,
+                query_roles=roles_to_query,
+                boards_per_provider=boards_per_provider,
+                mode=rotation_mode,
+                seed=kwargs.get("ats_seed"),
+                save_state=save_state,
+                sync_catalog=bool(kwargs.get("sync_ats_catalog", True)),
+                force_sync=bool(kwargs.get("force_ats_sync", False)),
+                catalog_max_age_days=catalog_sync_days,
+                limit=limit,
+            )
+            _LAST_ATS_TELEMETRY = ats_tel
+            # Group by ATS provider so interleaving stays balanced across all sources
+            by_prov: Dict[str, List[JobOpportunity]] = {p: [] for p in ats_providers_to_run}
+            for opp in normalize_opportunities(ats_opps):
+                by_prov.setdefault(opp.source, []).append(opp)
+            for prov in ats_providers_to_run:
+                prov_list = by_prov.get(prov, [])
+                source_batches.append(prov_list)
+                tel = ats_tel.get(prov, {})
+                logger.info(
+                    "ATS source %s (%s): catalog=%s scanned=%s live=%s matched=%s eligible=%s (%ss, %s)",
+                    prov,
+                    tel.get("mode", rotation_mode),
+                    tel.get("catalog_total", 0),
+                    tel.get("scanned", 0),
+                    tel.get("live_200", 0),
+                    tel.get("title_matched", 0),
+                    tel.get("eligible", 0),
+                    tel.get("elapsed_sec", 0),
+                    tel.get("stopped_reason", "ok"),
+                )
+        except Exception as exc:
+            logger.warning("Cross-company ATS discovery failed: %s", exc)
+    elif ats_adapters:
+        # Rollback path when ATS_DISCOVERY_ENABLED=false: legacy curated + env-var-only behavior
+        for adapter in ats_adapters:
+            try:
+                found = adapter.fetch(query_roles=roles_to_query, limit=limit)
+                normalized_source = normalize_opportunities(found)
+                source_batches.append(normalized_source)
+                logger.info("Discovery source %s (legacy) returned %d valid postings.", adapter.source_id, len(normalized_source))
+            except Exception as e:
+                logger.warning(f"Adapter '{adapter.name}' failed during fetch: {e}")
 
     if not any(source_batches):
         logger.warning(

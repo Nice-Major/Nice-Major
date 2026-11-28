@@ -21,6 +21,16 @@ on:
         required: false
         default: false
         type: boolean
+      ats_rotation_mode:
+        description: 'Cross-company ATS rotation mode (sequential or random)'
+        required: false
+        default: ''
+        type: string
+      ats_boards_per_provider:
+        description: 'Maximum company boards to scan per ATS provider in this run'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -77,6 +87,14 @@ jobs:
           GREENHOUSE_BOARD_TOKENS: ${{ vars.GREENHOUSE_BOARD_TOKENS || '' }}
           LEVER_SITE_NAMES: ${{ vars.LEVER_SITE_NAMES || '' }}
           ASHBY_BOARD_NAMES: ${{ vars.ASHBY_BOARD_NAMES || '' }}
+          SMARTRECRUITERS_COMPANY_IDS: ${{ vars.SMARTRECRUITERS_COMPANY_IDS || '' }}
+          WORKABLE_ACCOUNT_SLUGS: ${{ vars.WORKABLE_ACCOUNT_SLUGS || '' }}
+          PERSONIO_SUBDOMAINS: ${{ vars.PERSONIO_SUBDOMAINS || '' }}
+          ATS_DISCOVERY_ENABLED: ${{ vars.ATS_DISCOVERY_ENABLED || 'true' }}
+          ATS_PROVIDERS: ${{ vars.ATS_PROVIDERS || 'greenhouse,lever,ashby,smartrecruiters,workable,personio' }}
+          ATS_ROTATION_MODE: ${{ github.event.inputs.ats_rotation_mode || vars.ATS_ROTATION_MODE || 'sequential' }}
+          ATS_BOARDS_PER_PROVIDER: ${{ github.event.inputs.ats_boards_per_provider || vars.ATS_BOARDS_PER_PROVIDER || '40' }}
+          ATS_CATALOG_SYNC_DAYS: ${{ vars.ATS_CATALOG_SYNC_DAYS || '7' }}
           RSS_JOB_FEED_URLS: ${{ vars.RSS_JOB_FEED_URLS || '' }}
         run: |
           if [ -n "$SMTP_PASSWORD" ] && [ "${{ github.event.inputs.dry_run }}" != "true" ]; then

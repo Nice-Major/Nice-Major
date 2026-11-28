@@ -1,7 +1,7 @@
 # Cross-Company ATS Job Search: Research and Handoff
 
-**Research date:** 2026-11-17
-**Status:** Research and design only. No search implementation changes were made for this investigation.
+**Research date:** 2026-11-17 (Implemented 2026-11-26)
+**Status:** Implemented via [`docs/superpowers/specs/2026-11-26-cross-company-ats-discovery-design.md`](superpowers/specs/2026-11-26-cross-company-ats-discovery-design.md) across 6 live ATS platforms (`greenhouse`, `lever`, `ashby`, `smartrecruiters`, `workable`, `personio`) using MIT-licensed open slug catalogs (`kalil0321/ats-scrapers` + `Feashliaa/job-board-aggregator`), fair sequential/seeded-random rotation (`discovery/board_registry.py`), and `cli discover`.
 
 ## Goal
 

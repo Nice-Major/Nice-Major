@@ -23,6 +23,7 @@ def generate_daily_workflow_review(
     output_dir: Optional[Path] = None,
     role_feedback: Optional[Dict[str, Any]] = None,
     role_preference_adjustments: Optional[Dict[str, float]] = None,
+    ats_telemetry: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     Analyzes the daily pipeline execution and produces a structured self-optimization report.
@@ -115,6 +116,7 @@ def generate_daily_workflow_review(
         "recurring_market_skill_gaps": top_gaps,
         "candidate_feedback": feedback_roles,
         "role_preference_adjustments": role_preference_adjustments or {},
+        "ats_discovery_telemetry": ats_telemetry or {},
         "optimization_recommendations": recommendations,
     }
 
@@ -163,6 +165,22 @@ def generate_daily_workflow_review(
                 f"- **{pkg.get('title')} — {pkg.get('company')} ({pkg.get('score', 0):.1f}%):** "
                 f"`{pkg.get('cv_filename')}`, `{pkg.get('letter_filename')}`, "
                 f"`{pkg.get('cv_md_filename')}`, `{pkg.get('letter_md_filename')}`"
+            )
+
+    if ats_telemetry:
+        md_lines.extend([
+            "",
+            "## 6. Cross-Company ATS Discovery Telemetry",
+            "| ATS Provider | Mode | Catalog | Scanned | Live 200 | Empty | 404/Err | Rate-Limited | Title Matched | Eligible | Time |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for prov, tel in ats_telemetry.items():
+            err_total = int(tel.get("failed_404", 0)) + int(tel.get("errors", 0))
+            md_lines.append(
+                f"| {prov} | {tel.get('mode', '-')} | {tel.get('catalog_total', 0)} | "
+                f"{tel.get('scanned', 0)} | {tel.get('live_200', 0)} | {tel.get('empty_200', 0)} | "
+                f"{err_total} | {tel.get('rate_limited', 0)} | {tel.get('title_matched', 0)} | "
+                f"{tel.get('eligible', 0)} | {tel.get('elapsed_sec', 0)}s |"
             )
 
     md_report = "\n".join(md_lines) + "\n"

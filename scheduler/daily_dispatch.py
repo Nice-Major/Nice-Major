@@ -33,7 +33,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.settings import settings, get_settings
 from discovery.filters import filter_opportunities
-from discovery.sources import fetch_opportunities
+from discovery.sources import (
+    extract_profile_target_roles,
+    fetch_opportunities,
+    get_last_ats_telemetry,
+)
 from discovery.verifier import verify_opportunities
 from dispatch.digest import build_digest_email
 from dispatch.mailer import send_email, check_attachment_size_limit
@@ -52,7 +56,7 @@ from tailoring.letter_tailor import generate_cover_letter, generate_cover_letter
 from tailoring.pdf_renderer import render_markdown_to_docx_bytes
 
 logger = logging.getLogger("daily_dispatch")
-DISCOVERY_LIMIT = 500
+DISCOVERY_LIMIT = 2000
 MAX_EMAIL_OPPORTUNITIES = 20
 
 
@@ -278,11 +282,15 @@ def execute_candidate_career_workflow(
     state_dir = base_out / "state"
     history_path = state_dir / "opportunity_history.json"
     feedback_path = state_dir / "role_feedback.json"
+    target_roles = extract_profile_target_roles(profile)
     raw_opps = fetch_opportunities(
+        query_roles=target_roles,
         dry_run=dry_run,
         offline_mode=dry_run,
         limit=DISCOVERY_LIMIT,
+        ats_registry_path=state_dir / "ats_board_registry.json",
     )
+    ats_telemetry = get_last_ats_telemetry()
     fetched_source_counts = _source_counts(raw_opps)
     logger.info("Discovery fetched %d postings by source: %s", len(raw_opps), fetched_source_counts)
 
@@ -479,6 +487,7 @@ def execute_candidate_career_workflow(
         output_dir=base_out,
         role_feedback=role_feedback,
         role_preference_adjustments=preference_adjustments,
+        ats_telemetry=ats_telemetry,
     )
 
     logger.info(f"Candidate career workflow complete. Dispatched {len(sorted_opp_list)} opportunities to {dispatch_result}.")
@@ -490,6 +499,7 @@ def execute_candidate_career_workflow(
         "opportunities_count": len(sorted_opp_list),
         "previously_dispatched_count": previously_dispatched_count,
         "discovery_counts_by_source": fetched_source_counts,
+        "ats_discovery_telemetry": ats_telemetry,
         "eligible_counts_by_source": eligible_source_counts,
         "verified_counts_by_source": verified_source_counts,
         "scored_counts_by_source": scored_source_counts,
