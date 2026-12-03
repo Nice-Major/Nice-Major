@@ -117,6 +117,10 @@ jobs:
           FORCE_FLAG="${{ github.event.inputs.force == 'true' && '--force' || '' }}"
           PER_OPP_FLAG="${{ github.event.inputs.per_opportunity == 'true' && '--per-opportunity' || '' }}"
           python -m scheduler.daily_dispatch $LIVE_FLAG $FORCE_FLAG $PER_OPP_FLAG
+          LATEST_LEARN=$(ls -t output/workflow_reviews/self_learning_report_*.md 2>/dev/null | head -n 1 || true)
+          if [ -n "$LATEST_LEARN" ] && [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            cat "$LATEST_LEARN" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload Daily Digest, PDF Packages & Workflow Audit Artifacts
         uses: actions/upload-artifact@v4
@@ -127,7 +131,10 @@ jobs:
             output/digests/
             output/packages/
             output/proposals/
+            output/sent/
+            output/workflow_reviews/
             output/audit/
             output/state/dispatch_log.json
+            output/state/learning_state.json
           retention-days: 30
           if-no-files-found: ignore

@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import re
+import threading
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -27,6 +28,48 @@ from config.settings import load_dotenv_file, parse_bool
 from ingestion.models import CandidateProfile
 
 logger = logging.getLogger(__name__)
+
+_TELEMETRY_LOCK = threading.Lock()
+_LLM_TELEMETRY: Dict[str, Any] = {
+    "provider": "none",
+    "model": "",
+    "calls": 0,
+    "llm_succeeded": 0,
+    "fact_judge_retries": 0,
+    "fact_judge_rejections": 0,
+    "deterministic_fallbacks": 0,
+    "last_error_reason": "",
+}
+
+
+def reset_llm_tailor_telemetry() -> None:
+    """Resets per-run LLM tailoring & Fact Judge telemetry counters."""
+    with _TELEMETRY_LOCK:
+        _LLM_TELEMETRY.update({
+            "provider": "none",
+            "model": "",
+            "calls": 0,
+            "llm_succeeded": 0,
+            "fact_judge_retries": 0,
+            "fact_judge_rejections": 0,
+            "deterministic_fallbacks": 0,
+            "last_error_reason": "",
+        })
+
+
+def get_llm_tailor_telemetry() -> Dict[str, Any]:
+    """Returns a copy of per-run LLM tailoring & Fact Judge telemetry."""
+    with _TELEMETRY_LOCK:
+        return dict(_LLM_TELEMETRY)
+
+
+def _bump_telemetry(field: str, delta: int = 1, **extra: Any) -> None:
+    with _TELEMETRY_LOCK:
+        if field:
+            _LLM_TELEMETRY[field] = int(_LLM_TELEMETRY.get(field, 0)) + delta
+        for k, v in extra.items():
+            if v is not None:
+                _LLM_TELEMETRY[k] = v
 
 LLM_USER_AGENT = "CareerAutomation/1.0 (+https://nice-major.github.io/Nice-Major/; TailoringAgent)"
 DEFAULT_TIMEOUT_SEC = 25
@@ -228,6 +271,7 @@ def _call_chat_completion(
                 return str(content).strip() or None
     except (HTTPError, URLError, OSError, ValueError, KeyError) as exc:
         logger.debug("LLM tailoring call (%s) skipped: %s", endpoint.get("provider"), exc)
+        _bump_telemetry("", 0, last_error_reason=f"{endpoint.get('provider')}: {type(exc).__name__}")
     return None
 
 
@@ -278,7 +322,9 @@ def draft_llm_cover_letter_paragraphs(
         return None
     endpoint = resolve_llm_endpoint() if caller is None else {"provider": "mock", "url": "", "api_key": "", "model": "mock"}
     if not endpoint:
+        _bump_telemetry("deterministic_fallbacks", 1, last_error_reason="no LLM token configured or disabled")
         return None
+    _bump_telemetry("calls", 1, provider=endpoint.get("provider", ""), model=endpoint.get("model", ""))
 
     call_fn = caller or _call_chat_completion
     ssot_json = json.dumps(_profile_summary_payload(profile, target_role), ensure_ascii=False)
@@ -311,6 +357,7 @@ def draft_llm_cover_letter_paragraphs(
     for attempt in range(2):
         raw = call_fn(endpoint, messages)
         if not raw:
+            _bump_telemetry("deterministic_fallbacks", 1)
             return None
         # Strip optional markdown code fences
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
@@ -323,22 +370,26 @@ def draft_llm_cover_letter_paragraphs(
 
         if len(paragraphs) < 2:
             if attempt == 0:
+                _bump_telemetry("fact_judge_retries", 1)
                 messages.append({"role": "assistant", "content": raw})
                 messages.append({
                     "role": "user",
                     "content": "Return valid JSON strictly matching {\"paragraphs\": [\"p1\", \"p2\", \"p3\", \"p4\"]}.",
                 })
                 continue
+            _bump_telemetry("deterministic_fallbacks", 1)
             return None
 
         joined = "\n\n".join(paragraphs)
         ok, violations = verify_grounded_text(joined, profile, job_text=job_text)
         if ok:
             logger.info("LLM cover letter verified clean by Fact Judge (%s).", endpoint.get("provider"))
+            _bump_telemetry("llm_succeeded", 1)
             return paragraphs
 
         logger.warning("LLM cover letter failed Fact Judge (attempt %d): %s", attempt + 1, violations)
         if attempt == 0:
+            _bump_telemetry("fact_judge_retries", 1)
             messages.append({"role": "assistant", "content": raw})
             messages.append({
                 "role": "user",
@@ -349,6 +400,8 @@ def draft_llm_cover_letter_paragraphs(
                 ),
             })
 
+    _bump_telemetry("fact_judge_rejections", 1)
+    _bump_telemetry("deterministic_fallbacks", 1)
     return None
 
 
@@ -366,7 +419,9 @@ def draft_llm_cv_summary(
         return None
     endpoint = resolve_llm_endpoint() if caller is None else {"provider": "mock", "url": "", "api_key": "", "model": "mock"}
     if not endpoint:
+        _bump_telemetry("deterministic_fallbacks", 1, last_error_reason="no LLM token configured or disabled")
         return None
+    _bump_telemetry("calls", 1, provider=endpoint.get("provider", ""), model=endpoint.get("model", ""))
 
     call_fn = caller or _call_chat_completion
     ssot_json = json.dumps(_profile_summary_payload(profile, target_role), ensure_ascii=False)
@@ -390,16 +445,21 @@ def draft_llm_cv_summary(
     for attempt in range(2):
         raw = call_fn(endpoint, messages, max_tokens=220, temperature=0.3)
         if not raw:
+            _bump_telemetry("deterministic_fallbacks", 1)
             return None
         summary = re.sub(r"\s+", " ", raw.strip().strip('"'))
         ok, violations = verify_grounded_text(summary, profile, job_text=job_text)
         if ok and 120 <= len(summary) <= 750:
+            _bump_telemetry("llm_succeeded", 1)
             return summary
         if attempt == 0:
+            _bump_telemetry("fact_judge_retries", 1)
             messages.append({"role": "assistant", "content": raw})
             messages.append({
                 "role": "user",
                 "content": "Fix these fact-check issues and keep 55-85 words: " + "; ".join(violations or ["Length out of bounds"]),
             })
 
+    _bump_telemetry("fact_judge_rejections", 1)
+    _bump_telemetry("deterministic_fallbacks", 1)
     return None

@@ -1360,6 +1360,7 @@ def fetch_opportunities(
                 env_boards_by_provider=env_boards_map,
                 query_roles=roles_to_query,
                 boards_per_provider=boards_per_provider,
+                boards_by_provider=kwargs.get("ats_boards_by_provider"),
                 mode=rotation_mode,
                 seed=kwargs.get("ats_seed"),
                 save_state=save_state,

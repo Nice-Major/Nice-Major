@@ -262,6 +262,17 @@ def create_parser() -> argparse.ArgumentParser:
     correct_parser.add_argument("--profile", action="store_true", help="Also apply correction to the Single Source of Truth profile-data.json")
     correct_parser.add_argument("--json", action="store_true", help="Output result in JSON format")
 
+    # ------------------------------------------------------------------------
+    # Subcommand: learn (Self-Learning & Goal-Alignment Inspector)
+    # ------------------------------------------------------------------------
+    learn_parser = subparsers.add_parser(
+        "learn",
+        help="Inspect rolling Goal-vs-Actual scorecards, adaptive ATS Bandit budgets, and recurring skill gaps.",
+        description="Displays multi-day self-learning telemetry and next-run adaptive discovery parameters.",
+    )
+    learn_parser.add_argument("--state-file", type=str, default=None, help="Override path to learning_state.json")
+    learn_parser.add_argument("--json", action="store_true", help="Output self-learning state and scorecard as JSON")
+
     return parser
 
 
@@ -1248,6 +1259,42 @@ def handle_correct(args: argparse.Namespace) -> int:
         return 1
 
 
+def handle_learn(args: argparse.Namespace) -> int:
+    """Executes `learn` subcommand: displays rolling Goal-vs-Actual & adaptive policy."""
+    from scheduler.self_learning import (
+        DEFAULT_LEARNING_STATE_PATH,
+        get_adaptive_discovery_plan,
+        load_learning_state,
+        render_self_learning_markdown,
+    )
+
+    state_path = Path(args.state_file) if getattr(args, "state_file", None) else DEFAULT_LEARNING_STATE_PATH
+    state = load_learning_state(state_path)
+    runs = state.get("runs") or []
+    next_plan = state.get("adaptive_policy") or get_adaptive_discovery_plan(state)
+
+    if getattr(args, "json", False):
+        print(json.dumps({
+            "state_path": str(state_path),
+            "runs_tracked": len(runs),
+            "latest_goal_scorecard": (runs[-1].get("goal_scorecard") if runs else None),
+            "adaptive_policy": next_plan,
+            "provider_stats": state.get("provider_stats") or {},
+            "skill_gap_days": state.get("skill_gap_days") or {},
+        }, indent=2))
+        return 0
+
+    if not runs:
+        print(f"No self-learning runs recorded yet at {state_path}.")
+        print("Run `python -m scheduler.daily_dispatch --live` (or `--dry-run`) to start collecting multi-day telemetry.")
+        return 0
+
+    latest = runs[-1]
+    scorecard = latest.get("goal_scorecard") or {}
+    print(render_self_learning_markdown(state, scorecard, next_plan, latest))
+    return 0
+
+
 # ============================================================================
 # 4. Master CLI Runner
 # ============================================================================
@@ -1293,6 +1340,8 @@ def run_cli(args: Optional[List[str]] = None) -> int:
         return handle_digest(parsed_args)
     elif subcmd == "audit":
         return handle_audit(parsed_args)
+    elif subcmd == "learn":
+        return handle_learn(parsed_args)
     elif subcmd == "feedback":
         return handle_feedback(parsed_args)
     elif subcmd == "stepcon":

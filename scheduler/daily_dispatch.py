@@ -46,6 +46,11 @@ from ingestion.models import CandidateProfile, StepconProfile
 from ingestion.parser import load_profile
 from ingestion.text_utils import application_filename
 from scheduler.workflow_optimizer import generate_daily_workflow_review
+from scheduler.self_learning import (
+    compute_wat_delivery_metrics,
+    load_learning_state,
+    record_daily_run_and_learn,
+)
 from scheduler.opportunity_history import (
     filter_new_opportunities,
     record_dispatched_opportunities,
@@ -53,6 +58,7 @@ from scheduler.opportunity_history import (
 from scheduler.workflow_feedback import load_role_feedback, role_preference_adjustments
 from tailoring.cv_tailor import generate_cv, generate_cv_pdf
 from tailoring.letter_tailor import generate_cover_letter, generate_cover_letter_pdf
+from tailoring.llm_tailor import get_llm_tailor_telemetry, reset_llm_tailor_telemetry
 from tailoring.pdf_renderer import render_markdown_to_docx_bytes
 
 logger = logging.getLogger("daily_dispatch")
@@ -309,19 +315,46 @@ def execute_candidate_career_workflow(
     """
     logger.info(f"Starting candidate career workflow for date {date_str} (dry_run={dry_run})...")
 
-    # Step 1: Discover opportunities
+    # Step 1: Load adaptive self-learning policy & discover opportunities
     base_out = Path(output_dir or settings.output_dir)
     state_dir = base_out / "state"
     history_path = state_dir / "opportunity_history.json"
     feedback_path = state_dir / "role_feedback.json"
+    learning_state_path = state_dir / "learning_state.json"
+    reset_llm_tailor_telemetry()
+
+    adaptive_boards_by_provider: Optional[Dict[str, int]] = None
+    adaptive_rotation_mode: Optional[str] = None
+    if not dry_run:
+        prior_learning = load_learning_state(learning_state_path)
+        policy = prior_learning.get("adaptive_policy") or {}
+        if isinstance(policy.get("boards_by_provider"), dict) and policy["boards_by_provider"]:
+            adaptive_boards_by_provider = {
+                str(k): int(v) for k, v in policy["boards_by_provider"].items() if int(v) > 0
+            }
+        if policy.get("rotation_mode") in ("sequential", "random") and not os.environ.get("ATS_ROTATION_MODE"):
+            adaptive_rotation_mode = str(policy["rotation_mode"])
+        if adaptive_boards_by_provider:
+            logger.info(
+                "Self-learning adaptive ATS policy active: mode=%s boards=%s",
+                adaptive_rotation_mode or os.environ.get("ATS_ROTATION_MODE", "sequential"),
+                adaptive_boards_by_provider,
+            )
+
     target_roles = extract_profile_target_roles(profile)
-    raw_opps = fetch_opportunities(
-        query_roles=target_roles,
-        dry_run=dry_run,
-        offline_mode=dry_run,
-        limit=DISCOVERY_LIMIT,
-        ats_registry_path=state_dir / "ats_board_registry.json",
-    )
+    fetch_kwargs: Dict[str, Any] = {
+        "query_roles": target_roles,
+        "dry_run": dry_run,
+        "offline_mode": dry_run,
+        "limit": DISCOVERY_LIMIT,
+        "ats_registry_path": state_dir / "ats_board_registry.json",
+    }
+    if adaptive_boards_by_provider:
+        fetch_kwargs["ats_boards_by_provider"] = adaptive_boards_by_provider
+    if adaptive_rotation_mode:
+        fetch_kwargs["ats_rotation_mode"] = adaptive_rotation_mode
+
+    raw_opps = fetch_opportunities(**fetch_kwargs)
     ats_telemetry = get_last_ats_telemetry()
     fetched_source_counts = _source_counts(raw_opps)
     logger.info("Discovery fetched %d postings by source: %s", len(raw_opps), fetched_source_counts)
@@ -356,6 +389,9 @@ def execute_candidate_career_workflow(
         key=lambda x: (
             x[1].overall_score + preference_adjustments.get(x[1].target_role, 0.0),
             x[1].overall_score,
+            len(getattr(x[1], "matched_skills", []) or []),
+            -len(getattr(x[1], "missing_skills", []) or []),
+            1 if (getattr(x[0], "nigeria_eligible", False) if not isinstance(x[0], dict) else x[0].get("nigeria_eligible", False)) else 0,
         ),
         reverse=True,
     )
@@ -543,7 +579,70 @@ def execute_candidate_career_workflow(
         ats_telemetry=ats_telemetry,
     )
 
-    logger.info(f"Candidate career workflow complete. Dispatched {len(sorted_opp_list)} opportunities to {dispatch_result}.")
+    # Step 10: Execute Closed-Loop Self-Learning & Continuous Improvement Cycle (MAPE-K)
+    scores_list = [float(item[1].overall_score) for item in scored_items]
+    score_spread = round(max(scores_list) - min(scores_list), 2) if len(scores_list) >= 2 else 0.0
+    missing_skills_today: List[str] = []
+    seen_missing = set()
+    for _, sres in scored_items:
+        for ms in getattr(sres, "missing_skills", []) or []:
+            key = str(ms).strip()
+            if key and key.casefold() not in seen_missing:
+                seen_missing.add(key.casefold())
+                missing_skills_today.append(key)
+
+    letter_word_counts: List[int] = []
+    for pkg_meta in tailored_packages_meta:
+        lpath = Path(pkg_meta.get("letter_md_path", ""))
+        if lpath.is_file():
+            try:
+                letter_word_counts.append(len(lpath.read_text(encoding="utf-8").split()))
+            except OSError:
+                pass
+    avg_letter_words = round(sum(letter_word_counts) / len(letter_word_counts), 1) if letter_word_counts else 0.0
+    unique_emailed_companies = len({
+        (getattr(o, "company", "") or (o.get("company", "") if isinstance(o, dict) else "")).strip().lower()
+        for o in sorted_opp_list
+        if (getattr(o, "company", "") or (o.get("company", "") if isinstance(o, dict) else "")).strip()
+    })
+    llm_telemetry = get_llm_tailor_telemetry()
+    try:
+        default_boards_cfg = int(os.environ.get("ATS_BOARDS_PER_PROVIDER") or 40)
+    except ValueError:
+        default_boards_cfg = 40
+
+    self_learning_res = record_daily_run_and_learn(
+        state_path=learning_state_path,
+        run_snapshot={
+            "date": date_str,
+            "dry_run": dry_run,
+            "discovery_total": len(raw_opps),
+            "eligible_count": len(eligible_opps),
+            "verified_count": len(verified_opps),
+            "scored_count": len(scored_items),
+            "emailed_count": len(sorted_opp_list),
+            "unique_companies_emailed": unique_emailed_companies,
+            "tailored_count": tailored_count,
+            "top_score": scores_list[0] if scores_list else 0.0,
+            "score_spread": score_spread,
+            "avg_cover_letter_words": avg_letter_words,
+            "missing_skills_today": missing_skills_today,
+            "ats_telemetry": ats_telemetry,
+            "llm_telemetry": llm_telemetry,
+            "delivery": compute_wat_delivery_metrics(),
+        },
+        default_boards=default_boards_cfg,
+        default_mode=os.environ.get("ATS_ROTATION_MODE", "sequential") or "sequential",
+        output_dir=base_out,
+    )
+
+    logger.info(
+        "Candidate career workflow complete. Dispatched %d opportunities to %s | Goal Score: %s/100 (%s).",
+        len(sorted_opp_list),
+        dispatch_result,
+        self_learning_res["goal_scorecard"]["overall_score"],
+        self_learning_res["goal_scorecard"]["grade"],
+    )
 
     return {
         "status": "success",
@@ -567,6 +666,13 @@ def execute_candidate_career_workflow(
         "top_score": scored_items[0][1].overall_score if scored_items else 0.0,
         "dispatch_output": dispatch_result,
         "workflow_review_report": workflow_review.get("report_path", ""),
+        "self_learning": {
+            "goal_score": self_learning_res["goal_scorecard"]["overall_score"],
+            "grade": self_learning_res["goal_scorecard"]["grade"],
+            "next_adaptive_policy": self_learning_res["next_adaptive_policy"],
+            "llm_telemetry": llm_telemetry,
+            "report_path": self_learning_res["report_path"],
+        },
     }
 
 
