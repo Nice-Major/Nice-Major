@@ -26,12 +26,44 @@ from ingestion.models import (
 )
 from ingestion.parser import load_profile, load_profile_from_dict
 from ingestion.text_utils import (
+    BROKEN_SPACE_GLITCHES,
+    INVISIBLE_CHARS_REGEX,
+    LIGATURE_HORN_GLITCHES,
+    SPACE_NORMALIZATION_MAP,
+    UNICODE_LIGATURE_MAP,
     clean_ats_text,
     extract_clean_words,
     safe_filename,
     sanitize_ligatures,
     strip_markdown,
 )
+from tailoring.role_templates import (
+    build_pruned_competencies,
+    order_certifications_for_template,
+    resolve_role_template,
+    should_apply_role_template,
+)
+
+
+def _clean_cv_typography(text: str) -> str:
+    """
+    Repairs Unicode presentation ligatures, horn glitches, and invisible characters
+    while preserving crisp typographic en-dashes (–) and em-dashes (—).
+    """
+    if not text:
+        return ""
+    result = INVISIBLE_CHARS_REGEX.sub("", text)
+    for bad_space, repl in SPACE_NORMALIZATION_MAP.items():
+        if bad_space in result:
+            result = result.replace(bad_space, repl)
+    for lig, repl in UNICODE_LIGATURE_MAP.items():
+        if lig in result:
+            result = result.replace(lig, repl)
+    for pattern, repl in LIGATURE_HORN_GLITCHES:
+        result = pattern.sub(repl, result)
+    for pattern, repl in BROKEN_SPACE_GLITCHES:
+        result = pattern.sub(repl, result)
+    return result
 
 
 # ============================================================================
@@ -146,14 +178,16 @@ def prioritize_skills(
 def _rank_experience_for_jd(
     experience_list: List[Dict[str, Any]],
     job_text: str = "",
+    priority_keywords: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Reorders bullets inside each experience entry by relevance to the target JD
-    so the most directly relevant verified achievements lead every role.
-    Preserves all verified bullets and never invents or alters facts.
+    and/or role-template priority keywords so the most directly relevant verified
+    achievements lead every role. Preserves all verified bullets and never alters facts.
     """
     keywords = _extract_job_keywords(job_text)
-    if not keywords:
+    tpl_kws = [str(k).strip().lower() for k in (priority_keywords or []) if str(k).strip()]
+    if not keywords and not tpl_kws:
         return experience_list
 
     ranked_list: List[Dict[str, Any]] = []
@@ -164,7 +198,10 @@ def _rank_experience_for_jd(
             scored_bullets = []
             for idx, b in enumerate(raw_bullets):
                 b_text = b if isinstance(b, str) else str(b.get("text", ""))
-                score = _score_skill_item(b_text, keywords)
+                score = _score_skill_item(b_text, keywords) * 2 if keywords else 0
+                if tpl_kws:
+                    b_low = b_text.lower()
+                    score += sum(1 for k in tpl_kws if k in b_low)
                 scored_bullets.append((score, -idx, b))
             scored_bullets.sort(key=lambda item: (item[0], item[1]), reverse=True)
             exp_copy["bullets"] = [b for _, _, b in scored_bullets]
@@ -178,48 +215,40 @@ def _build_tailored_summary(
     job_text: str = "",
     target_role: str = "",
     use_llm: bool = False,
+    template: Optional[Dict[str, Any]] = None,
 ) -> str:
     """
-    Produces a JD-tailored Professional Summary strictly grounded in `profile`.
-    Uses LLM + Fact Judge when `use_llm=True` and a model token is available,
-    falling back to deterministic JD-matched competency alignment.
+    Produces a grounded Professional Summary strictly rooted in `profile` and
+    (when applicable) the researched role template. Uses LLM + Fact Judge when
+    `use_llm=True` and a model token is available, refining the template summary
+    cleanly without awkward deterministic tack-on clauses.
     """
-    base_summary = lens.summary.strip()
+    base_summary = str(template.get("summary") or "").strip() if template else lens.summary.strip()
+    if not base_summary:
+        base_summary = lens.summary.strip()
     if not base_summary:
         return ""
 
     if use_llm and job_text and job_text.strip():
         try:
             from tailoring.llm_tailor import draft_llm_cv_summary
-            llm_summary = draft_llm_cv_summary(profile, job_text=job_text, target_role=target_role or lens.role_key)
+            llm_job_text = job_text
+            if template and base_summary:
+                llm_job_text = (
+                    f"{job_text.strip()}\n\n"
+                    f"ROLE_TEMPLATE_BASELINE_SUMMARY (refine and adapt for this JD using only verified SSOT facts):\n"
+                    f"{base_summary}"
+                )
+            llm_summary = draft_llm_cv_summary(
+                profile,
+                job_text=llm_job_text,
+                target_role=target_role or lens.role_key,
+            )
             if llm_summary:
                 return llm_summary
         except Exception:
             pass
 
-    if not job_text or not job_text.strip():
-        return base_summary
-
-    keywords = _extract_job_keywords(job_text)
-    if not keywords:
-        return base_summary
-
-    # Extract concise, verified technology tokens present in BOTH the candidate profile and the JD
-    matched_terms: List[str] = []
-    seen = set()
-    for skill in profile.get_skills_flat():
-        if _score_skill_item(skill, keywords) <= 0:
-            continue
-        # Take concise leading name before long parentheticals
-        short = re.split(r"\s*[\(\[]", str(skill), maxsplit=1)[0].strip().rstrip(",;:")
-        if short and 2 <= len(short) <= 45 and short.casefold() not in seen and short.casefold() not in base_summary.casefold():
-            seen.add(short.casefold())
-            matched_terms.append(short)
-        if len(matched_terms) >= 4:
-            break
-
-    if matched_terms:
-        return f"{base_summary.rstrip('.')}. Directly aligned with this role across {', '.join(matched_terms)}."
     return base_summary
 
 
@@ -333,15 +362,44 @@ def _unrepresented_kpi_metrics(
 # 4. Markdown Generator (`.md`)
 # ============================================================================
 
+def _resolve_competencies_for_cv(
+    profile: CandidateProfile,
+    job_text: str = "",
+    template: Optional[Dict[str, Any]] = None,
+) -> List[Tuple[str, List[str]]]:
+    """Selects pruned role-template competencies when active, else full prioritized matrix."""
+    if template and isinstance(template.get("pruned_skills"), dict):
+        pruned = build_pruned_competencies(profile, template, job_text=job_text)
+        if pruned:
+            return pruned
+    return prioritize_skills(profile.skills_matrix.to_dict(), job_text)
+
+
+def _format_project_extra_stack(description: str, technologies: List[str]) -> List[str]:
+    """Returns only technologies not already explicitly named in the project description."""
+    desc_low = (description or "").lower()
+    extras: List[str] = []
+    for tech in technologies or []:
+        t_str = str(tech).strip()
+        if t_str and t_str.lower() not in desc_low:
+            extras.append(t_str)
+    return extras
+
+
 def _generate_markdown_cv(
     profile: CandidateProfile,
     lens: RoleLens,
-    job_text: str = ""
+    job_text: str = "",
+    template: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Renders candidate CV into single-column ATS-compliant Markdown."""
     cand = profile.candidate
     full_name = cand.full_name or "Candidate"
-    headline = lens.headline or cand.commitment or lens.role_key or "Candidate"
+    headline = (
+        str(template.get("headline") or "").strip()
+        if template
+        else ""
+    ) or lens.headline or cand.commitment or lens.role_key or "Candidate"
 
     # 1. Header Block
     contact_parts = []
@@ -379,8 +437,6 @@ def _generate_markdown_cv(
             "## Location & Work Preferences",
             *[f"- {preference}" for preference in work_preferences],
             "",
-            "---",
-            "",
         ])
     lines.extend([
         "---",
@@ -408,8 +464,7 @@ def _generate_markdown_cv(
         lines.extend(["", "---", ""])
 
     # 3. Core Competencies
-    skills_matrix_dict = profile.skills_matrix.to_dict()
-    prioritized_cats = prioritize_skills(skills_matrix_dict, job_text)
+    prioritized_cats = _resolve_competencies_for_cv(profile, job_text, template=template)
 
     lines.extend([
         "## Core Competencies",
@@ -448,7 +503,9 @@ def _generate_markdown_cv(
     lines.extend(["---", ""])
 
     # 5. Certifications
-    certs = lens.certifications or profile.certifications
+    certs = list(lens.certifications or profile.certifications)
+    if template:
+        certs = order_certifications_for_template(certs, template)
     cleaned_certs = clean_certifications_for_ats(certs)
     lines.append("## Certifications")
     for c_line in cleaned_certs:
@@ -462,9 +519,11 @@ def _generate_markdown_cv(
         for proj in projects:
             p_name = proj.get("name", "")
             p_desc = proj.get("description", "")
-            p_tech = proj.get("technologies", [])
+            p_url = str(proj.get("repo_url", "") or "").strip()
+            p_tech = _format_project_extra_stack(p_desc, proj.get("technologies", []))
+            url_str = f" ([GitHub]({p_url}))" if p_url else ""
             tech_str = f" *(Stack: {', '.join(p_tech)})*" if p_tech else ""
-            lines.append(f"- **{p_name}:** {p_desc}{tech_str}")
+            lines.append(f"- **{p_name}**{url_str}: {p_desc}{tech_str}")
         lines.extend(["", "---", ""])
 
     # 7. Education
@@ -478,7 +537,7 @@ def _generate_markdown_cv(
             lines.append(f"- {details}")
 
     raw_doc = "\n".join(lines)
-    return sanitize_ligatures(raw_doc)
+    return _clean_cv_typography(raw_doc)
 
 
 # ============================================================================
@@ -488,12 +547,17 @@ def _generate_markdown_cv(
 def _generate_html_cv(
     profile: CandidateProfile,
     lens: RoleLens,
-    job_text: str = ""
+    job_text: str = "",
+    template: Optional[Dict[str, Any]] = None,
 ) -> str:
-    """Renders candidate CV into single-column ATS-compliant clean print HTML."""
+    """Renders candidate CV into single-column ATS-compliant clean executive print HTML."""
     cand = profile.candidate
     full_name = cand.full_name or "Candidate"
-    headline = lens.headline or cand.commitment or lens.role_key or "Candidate"
+    headline = (
+        str(template.get("headline") or "").strip()
+        if template
+        else ""
+    ) or lens.headline or cand.commitment or lens.role_key or "Candidate"
     doc_title = f"{safe_filename(cand.first_name, cand.last_name, lens.role_key or 'DevOps', 'CV', 'html')}"
 
     experience_list = lens.experience or [e.to_dict() for e in profile.experience]
@@ -508,7 +572,7 @@ def _generate_html_cv(
     work_preferences_section_html = ""
     if not is_domestic_nigeria and work_preferences:
         work_preferences_section_html = (
-            '<section><h2>Location &amp; Work Preferences</h2><ul>'
+            '<section class="work-prefs"><h2>Location &amp; Work Preferences</h2><ul class="compact-list">'
             + "".join(f"<li>{html.escape(preference)}</li>" for preference in work_preferences)
             + "</ul></section>"
         )
@@ -541,8 +605,7 @@ def _generate_html_cv(
         kpis_li.append(f"<li>{html.escape(display)}</li>")
 
     # Core Competencies
-    skills_matrix_dict = profile.skills_matrix.to_dict()
-    prioritized_cats = prioritize_skills(skills_matrix_dict, job_text)
+    prioritized_cats = _resolve_competencies_for_cv(profile, job_text, template=template)
     competencies_li = []
     for cat_title, items in prioritized_cats:
         if items:
@@ -583,7 +646,9 @@ def _generate_html_cv(
         """)
 
     # Certifications (Zero Credly)
-    certs = lens.certifications or profile.certifications
+    certs = list(lens.certifications or profile.certifications)
+    if template:
+        certs = order_certifications_for_template(certs, template)
     cleaned_certs = clean_certifications_for_ats(certs)
     certs_li = [f"<li>{html.escape(c)}</li>" for c in cleaned_certs]
 
@@ -593,9 +658,15 @@ def _generate_html_cv(
     for proj in projects:
         p_name = html.escape(proj.get("name", ""))
         p_desc = html.escape(proj.get("description", ""))
-        p_tech = proj.get("technologies", [])
+        p_url = str(proj.get("repo_url", "") or "").strip()
+        p_tech = _format_project_extra_stack(proj.get("description", ""), proj.get("technologies", []))
+        url_html = (
+            f' (<a href="{html.escape(p_url)}">{html.escape(p_url.replace("https://", ""))}</a>)'
+            if p_url
+            else ""
+        )
         tech_str = f" <em>(Stack: {html.escape(', '.join(p_tech))})</em>" if p_tech else ""
-        projects_li.append(f"<li><strong>{p_name}:</strong> {p_desc}{tech_str}</li>")
+        projects_li.append(f"<li><strong>{p_name}</strong>{url_html}: {p_desc}{tech_str}</li>")
     projects_section = (
         f'<section><h2>Key Projects</h2><ul>{"".join(projects_li)}</ul></section>'
         if projects_li
@@ -630,40 +701,40 @@ def _generate_html_cv(
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #1E293B;
       background: #F8FAFC;
-      line-height: 1.5;
-      font-size: 13.5px;
+      line-height: 1.42;
+      font-size: 9.8pt;
     }}
     .cv-container {{
       max-width: 820px;
-      margin: 24px auto;
+      margin: 20px auto;
       background: #FFFFFF;
-      padding: 40px 48px;
+      padding: 32px 40px;
       border: 1px solid #E2E8F0;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
     }}
     header {{
       border-bottom: 2px solid #0F52BA;
-      padding-bottom: 14px;
-      margin-bottom: 18px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }}
     h1 {{
-      margin: 0 0 4px 0;
-      font-size: 26px;
+      margin: 0 0 2px 0;
+      font-size: 17.5pt;
       font-weight: 800;
       color: #0F172A;
-      letter-spacing: -0.3px;
+      letter-spacing: -0.25px;
     }}
     .role-headline {{
-      font-size: 14.5px;
+      font-size: 9.8pt;
       font-weight: 700;
       color: #0F52BA;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }}
     .contact-strip {{
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12.5px;
+      gap: 6px;
+      font-size: 8.6pt;
       color: #475569;
     }}
     .contact-strip a {{
@@ -672,36 +743,42 @@ def _generate_html_cv(
       font-weight: 500;
     }}
     section {{
-      margin-bottom: 18px;
+      margin-bottom: 8px;
     }}
     h2 {{
-      font-size: 13px;
+      font-size: 9.5pt;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       color: #0F172A;
-      border-bottom: 1.5px solid #E2E8F0;
-      padding-bottom: 4px;
-      margin: 16px 0 10px 0;
+      border-bottom: 1.2px solid #CBD5E1;
+      padding-bottom: 2px;
+      margin: 8px 0 4px 0;
+      break-after: avoid;
+      page-break-after: avoid;
     }}
     p {{
-      margin: 0 0 8px 0;
-      text-align: justify;
+      margin: 0 0 4px 0;
+      text-align: left;
     }}
     ul {{
-      margin: 4px 0 8px 0;
-      padding-left: 18px;
+      margin: 2px 0 4px 0;
+      padding-left: 15px;
     }}
     li {{
-      margin-bottom: 4px;
+      margin-bottom: 2px;
+    }}
+    .compact-list li {{
+      margin-bottom: 1px;
     }}
     .exp-item {{
-      margin-bottom: 14px;
+      margin-bottom: 6px;
+      break-inside: avoid;
       page-break-inside: avoid;
     }}
     .exp-header {{
-      font-size: 13.5px;
-      margin-bottom: 4px;
+      font-size: 9.6pt;
+      margin-bottom: 1.5px;
     }}
     .exp-role {{
       font-weight: 700;
@@ -712,18 +789,20 @@ def _generate_html_cv(
       color: #0F52BA;
     }}
     .exp-dates {{
-      font-size: 12px;
+      font-size: 8.4pt;
       color: #64748B;
-      float: right;
+      display: block;
+      margin-top: 0.5px;
     }}
     @media print {{
       @page {{
         size: A4;
-        margin: 9mm 12mm;
+        margin: 8.5mm 10.5mm;
       }}
       body {{
         background: #FFFFFF;
-        font-size: 8.8pt;
+        font-size: 9.8pt;
+        line-height: 1.42;
       }}
       .cv-container {{
         max-width: 100%;
@@ -732,17 +811,17 @@ def _generate_html_cv(
         border: none;
         box-shadow: none;
       }}
-      header {{ padding-bottom: 8px; margin-bottom: 10px; }}
-      h1 {{ font-size: 16pt; margin-bottom: 2px; }}
-      .role-headline {{ font-size: 10pt; margin-bottom: 4px; }}
-      .contact-strip {{ font-size: 8.5pt; gap: 6px; }}
-      section {{ margin-bottom: 8px; }}
-      h2 {{ font-size: 9.8pt; margin: 8pt 0 4pt 0; padding-bottom: 2px; break-after: avoid; page-break-after: avoid; }}
-      p, li {{ font-size: 8.7pt; line-height: 1.28; margin-bottom: 2.5px; }}
-      ul {{ margin: 2px 0 5px 0; padding-left: 15px; }}
-      .exp-item {{ margin-bottom: 7px; page-break-inside: avoid; }}
-      .exp-header {{ font-size: 9.2pt; margin-bottom: 2px; }}
-      .exp-dates {{ float: none; display: block; font-size: 8.2pt; color: #475569; margin-top: 1px; }}
+      header {{ padding-bottom: 6px; margin-bottom: 7px; }}
+      h1 {{ font-size: 16.5pt; margin-bottom: 2px; }}
+      .role-headline {{ font-size: 9.6pt; margin-bottom: 3px; }}
+      .contact-strip {{ font-size: 8.4pt; gap: 5px; }}
+      section {{ margin-bottom: 6px; }}
+      h2 {{ font-size: 9.2pt; margin: 6px 0 3px 0; padding-bottom: 1.5px; break-after: avoid; page-break-after: avoid; }}
+      p, li {{ font-size: 9.8pt; line-height: 1.42; margin-bottom: 1.5px; }}
+      ul {{ margin: 1.5px 0 3px 0; padding-left: 14px; }}
+      .exp-item {{ margin-bottom: 5px; break-inside: avoid; page-break-inside: avoid; }}
+      .exp-header {{ font-size: 9.6pt; margin-bottom: 1px; }}
+      .exp-dates {{ display: block; font-size: 8.2pt; color: #475569; margin-top: 0; }}
     }}
   </style>
 </head>
@@ -794,7 +873,7 @@ def _generate_html_cv(
   </div>
 </body>
 </html>"""
-    return sanitize_ligatures(html_content)
+    return _clean_cv_typography(html_content)
 
 
 # ============================================================================
@@ -804,12 +883,17 @@ def _generate_html_cv(
 def _generate_plain_text_cv(
     profile: CandidateProfile,
     lens: RoleLens,
-    job_text: str = ""
+    job_text: str = "",
+    template: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Renders candidate CV into single-column ATS-compliant plain text."""
     cand = profile.candidate
     full_name = (cand.full_name or "Candidate").upper()
-    headline = lens.headline or cand.commitment or lens.role_key or "Candidate"
+    headline = (
+        str(template.get("headline") or "").strip()
+        if template
+        else ""
+    ) or lens.headline or cand.commitment or lens.role_key or "Candidate"
 
     experience_list = lens.experience or [e.to_dict() for e in profile.experience]
     unique_metrics = _unrepresented_kpi_metrics(profile.kpi_metrics, experience_list)
@@ -832,7 +916,7 @@ def _generate_plain_text_cv(
     if lens.summary.strip():
         lines.extend(["", "=" * 80, "PROFESSIONAL SUMMARY", "=" * 80, lens.summary.strip()])
     if unique_metrics:
-        lines.extend(["", "=" * 80,         "SELECTED ACHIEVEMENTS", "=" * 80])
+        lines.extend(["", "=" * 80, "SELECTED ACHIEVEMENTS", "=" * 80])
         for metric in unique_metrics:
             metric_label = metric.metric.strip()
             context = metric.context.strip()
@@ -845,8 +929,7 @@ def _generate_plain_text_cv(
         "=" * 80,
     ])
 
-    skills_matrix_dict = profile.skills_matrix.to_dict()
-    prioritized_cats = prioritize_skills(skills_matrix_dict, job_text)
+    prioritized_cats = _resolve_competencies_for_cv(profile, job_text, template=template)
     for title, items in prioritized_cats:
         if items:
             lines.append(f"- {title.upper()}: {', '.join(items)}")
@@ -883,7 +966,9 @@ def _generate_plain_text_cv(
         "CERTIFICATIONS",
         "=" * 80,
     ])
-    certs = lens.certifications or profile.certifications
+    certs = list(lens.certifications or profile.certifications)
+    if template:
+        certs = order_certifications_for_template(certs, template)
     cleaned_certs = clean_certifications_for_ats(certs)
     for c in cleaned_certs:
         lines.append(f"- {c}")
@@ -899,9 +984,11 @@ def _generate_plain_text_cv(
         for proj in projects:
             p_name = proj.get("name", "")
             p_desc = proj.get("description", "")
-            p_tech = proj.get("technologies", [])
+            p_url = str(proj.get("repo_url", "") or "").strip()
+            p_tech = _format_project_extra_stack(p_desc, proj.get("technologies", []))
+            url_str = f" ({p_url})" if p_url else ""
             tech_str = f" [Stack: {', '.join(p_tech)}]" if p_tech else ""
-            lines.append(f"- {p_name}: {p_desc}{tech_str}")
+            lines.append(f"- {p_name}{url_str}: {p_desc}{tech_str}")
         lines.append("")
 
     lines.extend([
@@ -931,13 +1018,14 @@ def generate_cv(
     target_role: str = "",
     output_format: str = "md",
     use_llm: bool = False,
+    template_id: Optional[str] = None,
 ) -> str:
     """
     Primary API generating tailored, single-column, ATS-compliant CVs.
 
     Conforms to:
     - Global ATS single-column hierarchy (Summary, Competencies, Experience, Certs, Projects, Education)
-    - Dynamic persona lens projection via candidate.get_role_lens(target_role)
+    - Declarative role base templates (for John's SSOT or explicit `template_id`) with strict fixture isolation
     - Dynamic keyword prioritization and JD-ranked experience bullets
     - Optional validation-first LLM summary polishing (when use_llm=True and token configured)
     - Strict Zero External Tracker / No Credly Links policy
@@ -949,6 +1037,7 @@ def generate_cv(
         target_role: Target job title (e.g. "DevOps Engineer", "Cloud Solutions Architect").
         output_format: Target format ('md', 'html', 'txt'). Case-insensitive.
         use_llm: Enable LLM + Fact Judge summary refinement when token is configured.
+        template_id: Optional explicit role template ID (e.g. "master_cv", "devsecops", "ai_fellow").
 
     Returns:
         Rendered CV document string.
@@ -965,32 +1054,51 @@ def generate_cv(
     else:
         raise TypeError(f"Expected CandidateProfile, dict, or path, got {type(candidate).__name__}")
 
-    # 2. Project Role Lens & apply JD-specific bullet ranking + grounded summary tailoring
+    # 2. Resolve optional Role Base Template (strictly isolated from non-John fixtures)
     clean_role = str(target_role or "DevOps Engineer").strip()
-    lens = cand_profile.get_role_lens(clean_role)
-    if job_text and job_text.strip():
-        base_exp = lens.experience or [e.to_dict() for e in cand_profile.experience]
+    active_template: Optional[Dict[str, Any]] = None
+    if should_apply_role_template(cand_profile, template_id=template_id):
+        active_template = resolve_role_template(clean_role, template_id=template_id)
+
+    lens_target = (
+        str(active_template.get("role_lens") or "").strip()
+        if (active_template and template_id)
+        else clean_role
+    )
+    lens = cand_profile.get_role_lens(lens_target or clean_role)
+
+    base_exp = lens.experience or [e.to_dict() for e in cand_profile.experience]
+    priority_kws = list(active_template.get("bullet_priority_keywords", [])) if active_template else []
+
+    if active_template or (job_text and job_text.strip()):
         tailored_summary = _build_tailored_summary(
             cand_profile,
             lens,
             job_text=job_text,
             target_role=clean_role,
             use_llm=use_llm,
+            template=active_template,
         )
         lens_data = dict(lens)
+        if active_template and active_template.get("headline"):
+            lens_data["headline"] = str(active_template["headline"]).strip()
         lens_data["summary"] = tailored_summary
-        lens_data["experience"] = _rank_experience_for_jd(base_exp, job_text)
+        lens_data["experience"] = _rank_experience_for_jd(
+            base_exp,
+            job_text=job_text,
+            priority_keywords=priority_kws,
+        )
         lens = RoleLens(lens_data)
 
     # 3. Format Resolution
     fmt = str(output_format or "md").strip().lower().lstrip(".")
 
     if fmt in ("html", "htm"):
-        cv_out = _generate_html_cv(cand_profile, lens, job_text)
+        cv_out = _generate_html_cv(cand_profile, lens, job_text, template=active_template)
     elif fmt in ("txt", "text", "plain"):
-        cv_out = _generate_plain_text_cv(cand_profile, lens, job_text)
+        cv_out = _generate_plain_text_cv(cand_profile, lens, job_text, template=active_template)
     else:
-        cv_out = _generate_markdown_cv(cand_profile, lens, job_text)
+        cv_out = _generate_markdown_cv(cand_profile, lens, job_text, template=active_template)
 
     # Guarantee zero Credly tracking links
     if "credly.com" in cv_out.lower():
@@ -1006,6 +1114,7 @@ def generate_cv_pdf(
     output_pdf_path: Optional[Union[str, Path]] = None,
     use_browser: bool = True,
     use_llm: bool = False,
+    template_id: Optional[str] = None,
 ) -> bytes:
     """
     Renders a tailored, single-column, ATS-compliant CV directly into a binary PDF (.pdf).
@@ -1013,8 +1122,22 @@ def generate_cv_pdf(
     """
     from tailoring.pdf_renderer import render_html_to_pdf_bytes, render_text_to_pdf_bytes
 
-    html_cv = generate_cv(candidate, job_text=job_text, target_role=target_role, output_format="html", use_llm=use_llm)
-    md_cv = generate_cv(candidate, job_text=job_text, target_role=target_role, output_format="md", use_llm=False)
+    html_cv = generate_cv(
+        candidate,
+        job_text=job_text,
+        target_role=target_role,
+        output_format="html",
+        use_llm=use_llm,
+        template_id=template_id,
+    )
+    md_cv = generate_cv(
+        candidate,
+        job_text=job_text,
+        target_role=target_role,
+        output_format="md",
+        use_llm=False,
+        template_id=template_id,
+    )
     if use_browser:
         return render_html_to_pdf_bytes(html_cv, fallback_text=md_cv, output_pdf_path=output_pdf_path)
     pdf_bytes = render_text_to_pdf_bytes(md_cv, title=f"CV - {target_role or 'DevOps Engineer'}")

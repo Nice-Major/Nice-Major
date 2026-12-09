@@ -32,6 +32,11 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from config.settings import settings, get_settings
+from discovery.fellowships import (
+    fetch_fellowships,
+    generate_fellowship_packet,
+    record_fellowship_alerts,
+)
 from discovery.filters import filter_opportunities
 from discovery.sources import (
     extract_profile_target_roles,
@@ -45,6 +50,12 @@ from engine.scorer import evaluate_job
 from ingestion.models import CandidateProfile, StepconProfile
 from ingestion.parser import load_profile
 from ingestion.text_utils import application_filename
+from scheduler.control_loop import (
+    DEFAULT_GOAL_CONTRACT_PATH,
+    load_goal_contract,
+    render_daily_control_report,
+    validate_pre_dispatch_artifacts,
+)
 from scheduler.workflow_optimizer import generate_daily_workflow_review
 from scheduler.self_learning import (
     compute_wat_delivery_metrics,
@@ -366,9 +377,25 @@ def execute_candidate_career_workflow(
     # 3. Suppress postings that have already been delivered on an earlier run.
     new_opps, previously_dispatched_count = filter_new_opportunities(eligible_opps, history_path)
 
-    # Step 4: Verify active link and freshness
-    verified_opps = verify_opportunities(new_opps, offline_mode=dry_run)
+    # Step 4: Verify active link and freshness (drop 404/closed/stale links before scoring)
+    verified_opps = verify_opportunities(new_opps, offline_mode=dry_run, drop_inactive=True)
     verified_source_counts = _source_counts(verified_opps)
+
+    # Step 4b: Dedicated AI Fellowship Discovery & Milestone Alerts (G8)
+    fellowship_history_path = state_dir / "fellowship_history.json"
+    active_fellowships: List[Any] = []
+    fellowship_alerts: List[Any] = []
+    fellowship_telemetry: Dict[str, Any] = {}
+    try:
+        fellowship_res = fetch_fellowships(
+            offline_mode=dry_run,
+            history_path=fellowship_history_path,
+        )
+        active_fellowships = list(fellowship_res.get("active", []) or [])
+        fellowship_alerts = list(fellowship_res.get("alerts", []) or [])
+        fellowship_telemetry = dict(fellowship_res.get("sources_telemetry", {}) or {})
+    except Exception as exc:
+        logger.warning("AI Fellowship discovery skipped due to error: %s", exc)
 
     # Step 5: Score all verified opportunities
     scored_items: List[Tuple[Any, Any]] = []
@@ -399,16 +426,72 @@ def execute_candidate_career_workflow(
     email_scored_items = _select_employer_diverse_items(scored_items, MAX_EMAIL_OPPORTUNITIES)
 
     # Step 6: Tailor opportunity-specific PDF application packages for top opportunities
+    # Reserve at most 1 auto-attached urgent/new fellowship packet inside the 5-pkg / 10MB cap.
     attachments: List[Tuple[str, bytes]] = []
     tailored_packages_meta: List[Dict[str, Any]] = []
+    fellowship_packages_meta: List[Dict[str, Any]] = []
     per_opp_dispatches: List[str] = []
     tailored_count = 0
 
     pkg_dir = base_out / "packages" / date_str
     pkg_dir.mkdir(parents=True, exist_ok=True)
 
+    urgent_fellowship = None
+    for f_opp in fellowship_alerts:
+        milestone = str(getattr(f_opp, "alert_milestone", "") or "").lower()
+        days_rem = getattr(f_opp, "days_remaining", None)
+        if milestone in ("7d", "14d", "new") or (days_rem is not None and 0 <= int(days_rem) <= 14):
+            urgent_fellowship = f_opp
+            break
+
+    if urgent_fellowship is not None:
+        try:
+            f_out_dir = pkg_dir / "fellowships" / urgent_fellowship.slug
+            f_pkt = generate_fellowship_packet(
+                profile=profile,
+                fellowship=urgent_fellowship,
+                output_dir=f_out_dir,
+                use_llm=False,
+            )
+            f_files = f_pkt.get("files") or {}
+            f_cv_pdf = Path(f_files.get("cv_pdf", ""))
+            f_sop_pdf = Path(f_files.get("sop_pdf", ""))
+            f_cv_docx = Path(f_files.get("cv_docx", ""))
+            f_sop_docx = Path(f_files.get("sop_docx", ""))
+            if f_cv_pdf.is_file() and f_sop_pdf.is_file():
+                fellow_pkg: List[Tuple[str, bytes]] = [
+                    (f_cv_pdf.name, f_cv_pdf.read_bytes()),
+                    (f_sop_pdf.name, f_sop_pdf.read_bytes()),
+                ]
+                if f_cv_docx.is_file():
+                    fellow_pkg.append((f_cv_docx.name, f_cv_docx.read_bytes()))
+                if f_sop_docx.is_file():
+                    fellow_pkg.append((f_sop_docx.name, f_sop_docx.read_bytes()))
+                ok_f_art, _ = validate_pre_dispatch_artifacts(fellow_pkg, max_mb=10.0)
+                if ok_f_art and check_attachment_size_limit(attachments + fellow_pkg, max_mb=10.0):
+                    attachments.extend(fellow_pkg)
+                    try:
+                        setattr(urgent_fellowship, "attached_cv_filename", f_cv_pdf.name)
+                        setattr(urgent_fellowship, "attached_sop_filename", f_sop_pdf.name)
+                    except Exception:
+                        pass
+                    fellowship_packages_meta.append({
+                        "slug": urgent_fellowship.slug,
+                        "title": urgent_fellowship.title,
+                        "organization": urgent_fellowship.organization,
+                        "deadline": urgent_fellowship.deadline,
+                        "alert_milestone": urgent_fellowship.alert_milestone,
+                        "cv_filename": f_cv_pdf.name,
+                        "sop_filename": f_sop_pdf.name,
+                        "files": f_files,
+                    })
+        except Exception as exc:
+            logger.warning("Fellowship packet auto-attach skipped for %s: %s", urgent_fellowship.slug, exc)
+
+    max_commercial_packages = max(0, 5 - len(fellowship_packages_meta))
+
     for opp, score_res in email_scored_items:
-        if score_res.overall_score >= min_tailor_score and tailored_count < 5:
+        if score_res.overall_score >= min_tailor_score and tailored_count < max_commercial_packages:
             desc = getattr(opp, "description", "") or (opp.get("description", "") if isinstance(opp, dict) else "")
             title = getattr(opp, "title", "Position") or (opp.get("title", "Position") if isinstance(opp, dict) else "Position")
             target_role = score_res.target_role
@@ -545,11 +628,22 @@ def execute_candidate_career_workflow(
                 single_res = send_email(single_msg, dry_run=dry_run, output_dir=out_single_dir)
                 per_opp_dispatches.append(single_res)
 
-    # Verify cumulative attachment size limit before assembly
+    # Verify cumulative attachment size limit and pre-dispatch artifact guard before assembly
     if attachments and not check_attachment_size_limit(attachments, max_mb=10.0):
         logger.warning("Generated attachments exceed 10 MB limit; pruning excess packages.")
         while attachments and not check_attachment_size_limit(attachments, max_mb=10.0):
             attachments.pop()
+
+    artifacts_valid, artifact_errors = validate_pre_dispatch_artifacts(attachments, max_mb=10.0)
+    if not artifacts_valid:
+        logger.warning("Pre-dispatch artifact guard flagged issues: %s", "; ".join(artifact_errors))
+        cleaned_attachments: List[Tuple[str, bytes]] = []
+        for att in attachments:
+            att_ok, _ = validate_pre_dispatch_artifacts([att], max_mb=10.0)
+            if att_ok and check_attachment_size_limit(cleaned_attachments + [att], max_mb=10.0):
+                cleaned_attachments.append(att)
+        attachments = cleaned_attachments
+        artifacts_valid, artifact_errors = validate_pre_dispatch_artifacts(attachments, max_mb=10.0)
 
     # Step 7: Build multipart digest email
     sorted_opp_list = [item[0] for item in email_scored_items]
@@ -559,6 +653,7 @@ def execute_candidate_career_workflow(
         candidate=profile,
         date_str=date_str,
         attachments=attachments,
+        fellowships=active_fellowships,
     )
 
     # Step 8: Send or export email
@@ -567,6 +662,11 @@ def execute_candidate_career_workflow(
 
     if not dry_run:
         record_dispatched_opportunities(sorted_opp_list, history_path, dispatched_date=date_str)
+        if fellowship_alerts:
+            try:
+                record_fellowship_alerts(fellowship_alerts, history_path=fellowship_history_path)
+            except Exception as exc:
+                logger.warning("Failed to record fellowship alerts: %s", exc)
 
     # Step 9: Generate Daily Workflow Self-Audit & Optimization Report
     workflow_review = generate_daily_workflow_review(
@@ -611,34 +711,51 @@ def execute_candidate_career_workflow(
     except ValueError:
         default_boards_cfg = 40
 
+    run_snapshot_payload = {
+        "date": date_str,
+        "dry_run": dry_run,
+        "discovery_total": len(raw_opps),
+        "eligible_count": len(eligible_opps),
+        "verified_count": len(verified_opps),
+        "scored_count": len(scored_items),
+        "emailed_count": len(sorted_opp_list),
+        "unique_companies_emailed": unique_emailed_companies,
+        "tailored_count": tailored_count,
+        "top_score": scores_list[0] if scores_list else 0.0,
+        "score_spread": score_spread,
+        "avg_cover_letter_words": avg_letter_words,
+        "missing_skills_today": missing_skills_today,
+        "ats_telemetry": ats_telemetry,
+        "llm_telemetry": llm_telemetry,
+        "delivery": compute_wat_delivery_metrics(),
+    }
+
     self_learning_res = record_daily_run_and_learn(
         state_path=learning_state_path,
-        run_snapshot={
-            "date": date_str,
-            "dry_run": dry_run,
-            "discovery_total": len(raw_opps),
-            "eligible_count": len(eligible_opps),
-            "verified_count": len(verified_opps),
-            "scored_count": len(scored_items),
-            "emailed_count": len(sorted_opp_list),
-            "unique_companies_emailed": unique_emailed_companies,
-            "tailored_count": tailored_count,
-            "top_score": scores_list[0] if scores_list else 0.0,
-            "score_spread": score_spread,
-            "avg_cover_letter_words": avg_letter_words,
-            "missing_skills_today": missing_skills_today,
-            "ats_telemetry": ats_telemetry,
-            "llm_telemetry": llm_telemetry,
-            "delivery": compute_wat_delivery_metrics(),
-        },
+        run_snapshot=run_snapshot_payload,
+        dry_run=dry_run,
         default_boards=default_boards_cfg,
         default_mode=os.environ.get("ATS_ROTATION_MODE", "sequential") or "sequential",
         output_dir=base_out,
     )
 
+    # Step 11: Render Unified Daily Control Report & Write output/state/admin_status.json (G1 / G7)
+    control_report: Dict[str, Any] = {"report_path": "", "admin_status_path": ""}
+    try:
+        contract = load_goal_contract(PROJECT_ROOT / DEFAULT_GOAL_CONTRACT_PATH)
+        control_report = render_daily_control_report(
+            run_snapshot=run_snapshot_payload,
+            learning_res=self_learning_res,
+            contract=contract,
+            output_dir=base_out,
+        )
+    except Exception as exc:
+        logger.warning("Unified daily control report skipped: %s", exc)
+
     logger.info(
-        "Candidate career workflow complete. Dispatched %d opportunities to %s | Goal Score: %s/100 (%s).",
+        "Candidate career workflow complete. Dispatched %d opportunities (+%d active fellowships) to %s | Goal Score: %s/100 (%s).",
         len(sorted_opp_list),
+        len(active_fellowships),
         dispatch_result,
         self_learning_res["goal_scorecard"]["overall_score"],
         self_learning_res["goal_scorecard"]["grade"],
@@ -661,11 +778,26 @@ def execute_candidate_career_workflow(
         "scored_count": len(scored_items),
         "tailored_packages_count": tailored_count,
         "tailored_packages": tailored_packages_meta,
+        "fellowship_packages_count": len(fellowship_packages_meta),
+        "fellowship_packages": fellowship_packages_meta,
+        "fellowships": {
+            "active_count": len(active_fellowships),
+            "alerts_count": len(fellowship_alerts),
+            "active_slugs": [getattr(f, "slug", "") for f in active_fellowships],
+            "alert_slugs": [getattr(f, "slug", "") for f in fellowship_alerts],
+            "sources_telemetry": fellowship_telemetry,
+        },
+        "pre_dispatch_guard": {
+            "passed": artifacts_valid,
+            "errors": artifact_errors,
+        },
         "per_opportunity_dispatches": per_opp_dispatches,
         "attachments_count": len(attachments),
         "top_score": scored_items[0][1].overall_score if scored_items else 0.0,
         "dispatch_output": dispatch_result,
         "workflow_review_report": workflow_review.get("report_path", ""),
+        "control_report_path": control_report.get("report_path", ""),
+        "admin_status_path": control_report.get("admin_status_path", ""),
         "self_learning": {
             "goal_score": self_learning_res["goal_scorecard"]["overall_score"],
             "grade": self_learning_res["goal_scorecard"]["grade"],
@@ -741,7 +873,7 @@ def execute_combined_daily_run(
     if return_execution_order:
         return order
 
-    active_date = date_str or datetime.date.today().isoformat()
+    active_date = date_str or compute_wat_delivery_metrics()["wat_date"]
     profile = load_profile()
 
     # 1. Primary: Candidate Career Workflow
@@ -786,7 +918,7 @@ def run_daily_job(
     """
     active_settings = get_settings()
     is_dry_run = dry_run if dry_run is not None else active_settings.dry_run
-    active_date = date_str or datetime.date.today().isoformat()
+    active_date = date_str or compute_wat_delivery_metrics()["wat_date"]
 
     out_path = Path(output_dir) if output_dir else active_settings.output_dir
     log_file = out_path / "state" / "dispatch_log.json"

@@ -273,6 +273,50 @@ def create_parser() -> argparse.ArgumentParser:
     learn_parser.add_argument("--state-file", type=str, default=None, help="Override path to learning_state.json")
     learn_parser.add_argument("--json", action="store_true", help="Output self-learning state and scorecard as JSON")
 
+    # ------------------------------------------------------------------------
+    # Subcommand: status (Unified Administrator Goal Matrix & Live Run Summary)
+    # ------------------------------------------------------------------------
+    status_parser = subparsers.add_parser(
+        "status",
+        help="Display unified Administrator Goal Matrix (G1..G8) and latest live run telemetry.",
+        description="Aggregates declarative goal contract statuses, CI guard health, live vs dry-run learning state, and fellowship alerts.",
+    )
+    status_parser.add_argument("--state-dir", type=str, default=None, help="Override state directory (default: output/state)")
+    status_parser.add_argument("--json", action="store_true", help="Output administrator status as JSON")
+
+    # ------------------------------------------------------------------------
+    # Subcommand: check (Deterministic CI & Runtime Contract Guard)
+    # ------------------------------------------------------------------------
+    check_parser = subparsers.add_parser(
+        "check",
+        help="Run deterministic CI or runtime contract guard checks (exit 0 on pass, 1 on fail).",
+        description="Validates goal_contract.json, profile SSOT, ROLE_TAXONOMY parity, role templates, and generated CV/DOCX hygiene.",
+    )
+    check_parser.add_argument(
+        "--mode",
+        choices=["ci", "runtime"],
+        default="ci",
+        help="Validation mode: 'ci' for repository contracts or 'runtime' for CI + live state/package checks",
+    )
+    check_parser.add_argument("--state-dir", type=str, default=None, help="Override state directory for runtime checks")
+    check_parser.add_argument("--json", action="store_true", help="Output guard check results as JSON")
+
+    # ------------------------------------------------------------------------
+    # Subcommand: fellowships (Dedicated AI Fellowship Discovery & Packet Generator)
+    # ------------------------------------------------------------------------
+    fellowships_parser = subparsers.add_parser(
+        "fellowships",
+        help="Discover Nigeria/Africa/Global AI Fellowships and generate submission-ready packets.",
+        description="Runs Tier B verified cohort watchlist + optional live Tier A feeds, or generates CV + SOP + Portal Guide for a fellowship slug.",
+    )
+    fellowships_parser.add_argument("--live", action="store_true", help="Query live Tier A structured feeds & check watchlist URL liveness (default: offline watchlist)")
+    fellowships_parser.add_argument("--tailor", type=str, default=None, help="Generate a full fellowship packet (CV + SOP + Portal Guide) for the given fellowship slug or keyword")
+    fellowships_parser.add_argument("--output-dir", type=str, default=None, help="Destination directory for generated fellowship packet")
+    fellowships_parser.add_argument("--sources", type=str, default=None, help="Override path to fellowship-sources.json")
+    fellowships_parser.add_argument("--history", type=str, default=None, help="Override path to fellowship_history.json")
+    fellowships_parser.add_argument("--profile", type=str, default=None, help="Path to custom candidate profile JSON file")
+    fellowships_parser.add_argument("--json", action="store_true", help="Output fellowship results or packet summary as JSON")
+
     return parser
 
 
@@ -1295,6 +1339,273 @@ def handle_learn(args: argparse.Namespace) -> int:
     return 0
 
 
+def handle_status(args: argparse.Namespace) -> int:
+    """Executes `status` subcommand: unified Administrator Goal Matrix (G1..G8) + live run summary."""
+    from scheduler.control_loop import build_admin_status
+
+    active_settings = get_settings()
+    state_dir = Path(args.state_dir) if getattr(args, "state_dir", None) else (active_settings.output_dir / "state")
+    try:
+        status_data = build_admin_status(project_root=PROJECT_ROOT, state_dir=state_dir)
+    except Exception as exc:
+        sys.stderr.write(f"Error building administrator status: {exc}\n")
+        return 1
+
+    if getattr(args, "json", False):
+        print(json.dumps(status_data, indent=2))
+        return 0
+
+    summary = status_data.get("goal_summary") or {}
+    learning = status_data.get("learning") or {}
+    dispatch_info = status_data.get("dispatch") or {}
+    fellowships_info = status_data.get("fellowships") or {}
+    ci_guard = status_data.get("ci_guard") or {}
+
+    print("\n" + "=" * 84)
+    print(f"CAREER PLATFORM V{status_data.get('platform_version', '2.0')} — ADMINISTRATOR GOAL MATRIX & STATUS")
+    print("=" * 84)
+    print(
+        f"Goals Summary:  {summary.get('implemented', 0)} Implemented | "
+        f"{summary.get('partial', 0)} Partial | {summary.get('pending', 0)} Pending "
+        f"(Total: {summary.get('total', 0)})"
+    )
+    print(
+        f"CI Guard:       {'PASS' if ci_guard.get('passed') else 'FAIL'} "
+        f"({ci_guard.get('checks_count', 0)} checks, {len(ci_guard.get('failures') or [])} failures)"
+    )
+    print("-" * 84)
+    print(f"{'ID':<5} {'Status':<14} {'Goal'}")
+    print("-" * 84)
+    for goal in status_data.get("goals") or []:
+        st = str(goal.get("status", "pending")).upper()
+        print(f"{goal.get('id', ''):<5} [{st:<11}] {goal.get('title', '')}")
+    print("-" * 84)
+    print("Latest Live Run & Telemetry:")
+    print(
+        f"  Live Runs:    {learning.get('live_runs_count', 0)} "
+        f"(Dry Runs Isolated: {learning.get('dry_runs_count', 0)})"
+    )
+    print(f"  Latest Live:  {learning.get('latest_live_date') or 'No live runs recorded yet'}")
+    scorecard = learning.get("latest_goal_scorecard")
+    if isinstance(scorecard, dict):
+        print(
+            f"  Last Score:   {scorecard.get('overall_score', 0.0)}/100 "
+            f"(Grade {scorecard.get('grade', 'N/A')})"
+        )
+    print(
+        f"  Dispatches:   {dispatch_info.get('total_dispatches', 0)} total "
+        f"(Last: {dispatch_info.get('last_dispatch_date') or 'None'})"
+    )
+    print(f"  Fellowships:  {fellowships_info.get('tracked_alerts_count', 0)} milestone alert(s) tracked")
+    policy = learning.get("adaptive_policy") or {}
+    if policy.get("rotation_mode"):
+        print(f"  ATS Policy:   mode={policy.get('rotation_mode')} | boards={policy.get('boards_by_provider') or 'default'}")
+    if ci_guard.get("failures"):
+        print("-" * 84)
+        print("CI Guard Failures:")
+        for fail in ci_guard["failures"]:
+            print(f"  - {fail}")
+    print("=" * 84 + "\n")
+    return 0
+
+
+def handle_check(args: argparse.Namespace) -> int:
+    """Executes `check` subcommand: runs CI (and optional runtime) contract guards."""
+    from scheduler.control_loop import run_ci_guard, validate_pre_dispatch_artifacts
+
+    mode = getattr(args, "mode", "ci") or "ci"
+    result = run_ci_guard(PROJECT_ROOT)
+    checks = list(result.get("checks") or [])
+    failures = list(result.get("failures") or [])
+
+    if mode == "runtime":
+        active_settings = get_settings()
+        state_dir = Path(args.state_dir) if getattr(args, "state_dir", None) else (active_settings.output_dir / "state")
+        runtime_issues: List[str] = []
+        for fname in ("admin_status.json", "learning_state.json", "dispatch_log.json", "fellowship_history.json"):
+            fpath = state_dir / fname
+            if fpath.is_file():
+                try:
+                    json.loads(fpath.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    runtime_issues.append(f"{fname}: invalid JSON ({exc})")
+        if runtime_issues:
+            detail = "; ".join(runtime_issues)
+            checks.append({"name": "runtime_state_json_valid", "passed": False, "detail": detail})
+            failures.append(f"[runtime_state_json_valid] {detail}")
+        else:
+            checks.append({"name": "runtime_state_json_valid", "passed": True, "detail": f"Verified state JSON integrity in {state_dir}."})
+
+        pkg_root = state_dir.parent / "packages"
+        if pkg_root.is_dir():
+            dated_dirs = sorted((d for d in pkg_root.iterdir() if d.is_dir()), reverse=True)
+            if dated_dirs:
+                latest_dir = dated_dirs[0]
+                pkg_files: List[Tuple[str, bytes]] = []
+                for fpath in sorted(latest_dir.rglob("*")):
+                    if fpath.is_file() and fpath.suffix.lower() in (".pdf", ".docx"):
+                        pkg_files.append((fpath.name, fpath.read_bytes()))
+                if pkg_files:
+                    ok_pkg, pkg_errs = validate_pre_dispatch_artifacts(pkg_files, max_mb=50.0)
+                    if ok_pkg:
+                        checks.append({"name": "runtime_latest_packages_valid", "passed": True, "detail": f"Validated {len(pkg_files)} PDF/DOCX artifacts in {latest_dir.name}."})
+                    else:
+                        detail = "; ".join(pkg_errs)
+                        checks.append({"name": "runtime_latest_packages_valid", "passed": False, "detail": detail})
+                        failures.append(f"[runtime_latest_packages_valid] {detail}")
+
+    passed = len(failures) == 0
+    payload = {
+        "mode": mode,
+        "passed": passed,
+        "checks": checks,
+        "failures": failures,
+    }
+
+    if getattr(args, "json", False):
+        print(json.dumps(payload, indent=2))
+        return 0 if passed else 1
+
+    print("\n" + "=" * 78)
+    print(f"CAREER PLATFORM V2 — CONTRACT GUARD CHECK (mode={mode.upper()})")
+    print("=" * 78)
+    for chk in checks:
+        badge = "[PASS]" if chk["passed"] else "[FAIL]"
+        print(f"  {badge} {chk['name']}: {chk['detail']}")
+    print("-" * 78)
+    print(f"Overall Result: {'PASSED' if passed else 'FAILED'} ({len(checks)} checks, {len(failures)} failures)")
+    print("=" * 78 + "\n")
+    return 0 if passed else 1
+
+
+def handle_fellowships(args: argparse.Namespace) -> int:
+    """Executes `fellowships` subcommand: discovers fellowships and optionally generates a packet."""
+    from discovery.fellowships import (
+        DEFAULT_FELLOWSHIP_HISTORY_PATH,
+        DEFAULT_FELLOWSHIP_SOURCES_PATH,
+        fetch_fellowships,
+        generate_fellowship_packet,
+    )
+
+    sources_path = Path(args.sources) if getattr(args, "sources", None) else DEFAULT_FELLOWSHIP_SOURCES_PATH
+    history_path = Path(args.history) if getattr(args, "history", None) else DEFAULT_FELLOWSHIP_HISTORY_PATH
+    offline_mode = not bool(getattr(args, "live", False))
+
+    try:
+        res = fetch_fellowships(
+            sources_path=sources_path,
+            history_path=history_path,
+            offline_mode=offline_mode,
+        )
+    except Exception as exc:
+        sys.stderr.write(f"Error fetching fellowships: {exc}\n")
+        return 1
+
+    active = res.get("active") or []
+    alerts = res.get("alerts") or []
+    rejected = res.get("rejected") or []
+
+    tailor_slug = getattr(args, "tailor", None)
+    if tailor_slug:
+        needle = str(tailor_slug).strip().lower()
+        match = None
+        for opp in active:
+            if opp.slug.lower() == needle:
+                match = opp
+                break
+        if match is None:
+            for opp in active:
+                if needle in opp.slug.lower() or needle in opp.title.lower() or needle in opp.organization.lower():
+                    match = opp
+                    break
+        if match is None:
+            avail = ", ".join(o.slug for o in active) or "(none)"
+            sys.stderr.write(f"Error: No active fellowship matching '{tailor_slug}'. Available slugs: {avail}\n")
+            return 1
+
+        try:
+            profile = load_profile(getattr(args, "profile", None))
+        except Exception as exc:
+            sys.stderr.write(f"Error loading candidate profile: {exc}\n")
+            return 1
+
+        active_settings = get_settings()
+        if getattr(args, "output_dir", None):
+            out_dir = Path(args.output_dir)
+        else:
+            folder_name = "_".join(part.capitalize() for part in match.slug.split("_") if part)
+            out_dir = active_settings.output_dir / "applications" / folder_name
+
+        try:
+            pkt = generate_fellowship_packet(
+                profile=profile,
+                fellowship=match,
+                output_dir=out_dir,
+                use_llm=False,
+            )
+        except Exception as exc:
+            sys.stderr.write(f"Error generating fellowship packet: {exc}\n")
+            return 1
+
+        if getattr(args, "json", False):
+            print(json.dumps(pkt, indent=2))
+            return 0 if pkt.get("fact_judge_passed") else 1
+
+        print("\n" + "=" * 80)
+        print(f"AI FELLOWSHIP PACKET GENERATED: {match.title} ({match.organization})")
+        print("=" * 80)
+        print(f"Slug:          {match.slug}")
+        print(f"Output Dir:    {pkt['output_dir']}")
+        print(f"Fact Judge:    {'PASSED' if pkt['fact_judge_passed'] else 'FAILED'}")
+        print(f"Page Counts:   CV={pkt['pages']['cv']} page(s) | SOP={pkt['pages']['sop']} page(s)")
+        print("-" * 80)
+        for label, fpath in (pkt.get("files") or {}).items():
+            print(f"  {label:<16} {fpath}")
+        if pkt.get("errors"):
+            print("-" * 80)
+            for err in pkt["errors"]:
+                print(f"  [ERROR] {err}")
+        print("=" * 80 + "\n")
+        return 0 if pkt.get("fact_judge_passed") else 1
+
+    payload = {
+        "mode": "live" if not offline_mode else "offline",
+        "watchlist_checked": res.get("watchlist_checked", 0),
+        "active_count": len(active),
+        "alerts_count": len(alerts),
+        "rejected_count": len(rejected),
+        "active": [o.to_dict() for o in active],
+        "alerts": [o.to_dict() for o in alerts],
+        "sources_telemetry": res.get("sources_telemetry") or {},
+    }
+
+    if getattr(args, "json", False):
+        print(json.dumps(payload, indent=2))
+        return 0
+
+    print("\n" + "=" * 96)
+    print(f"AI FELLOWSHIPS & PUBLIC-INTEREST GRANTS [{'LIVE' if not offline_mode else 'OFFLINE WATCHLIST'}]")
+    print("=" * 96)
+    print(
+        f"Active Eligible: {len(active)} | New/Milestone Alerts: {len(alerts)} | "
+        f"Watchlist Checked: {res.get('watchlist_checked', 0)} | Filtered Out: {len(rejected)}"
+    )
+    print("-" * 96)
+    for idx, opp in enumerate(active, 1):
+        due = f"{opp.days_remaining}d ({opp.deadline})" if opp.days_remaining is not None else (opp.deadline or "Rolling / Monitor")
+        milestone = f" [{opp.alert_milestone.upper()} ALERT]" if opp.alert_milestone else ""
+        print(f"  {idx:>2}. {opp.title} — {opp.organization}{milestone}")
+        print(f"      Slug:        {opp.slug}")
+        print(f"      Deadline:    {due} | Location: {opp.location}")
+        print(f"      Eligibility: {opp.eligibility_reason}")
+        print(f"      Portal URL:  {opp.apply_url or opp.url}")
+    print("-" * 96)
+    print("Tip: Generate a submission-ready CV + SOP + Portal Guide via:")
+    print("     python cli/main.py fellowships --tailor <slug>")
+    print("=" * 96 + "\n")
+    return 0
+
+
 # ============================================================================
 # 4. Master CLI Runner
 # ============================================================================
@@ -1342,6 +1653,12 @@ def run_cli(args: Optional[List[str]] = None) -> int:
         return handle_audit(parsed_args)
     elif subcmd == "learn":
         return handle_learn(parsed_args)
+    elif subcmd == "status":
+        return handle_status(parsed_args)
+    elif subcmd == "check":
+        return handle_check(parsed_args)
+    elif subcmd == "fellowships":
+        return handle_fellowships(parsed_args)
     elif subcmd == "feedback":
         return handle_feedback(parsed_args)
     elif subcmd == "stepcon":

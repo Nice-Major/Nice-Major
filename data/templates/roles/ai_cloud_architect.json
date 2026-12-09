@@ -1,0 +1,113 @@
+{
+  "template_id": "ai_cloud_architect",
+  "display_name": "AI Platform & Cloud Solutions Architect",
+  "role_lens": "architect",
+  "target_titles": [
+    "AI Cloud Architect",
+    "AI Platform & Cloud Solutions Architect",
+    "AI Platform Engineer",
+    "AI Infrastructure Engineer",
+    "MLOps Engineer",
+    "AI Solutions Architect"
+  ],
+  "headline": "AI Cloud & Platform Architect | Azure OpenAI, Azure AI Foundry, Databricks, Kubernetes (AKS) & Multi-Cloud IaC",
+  "summary": "AI Cloud and Platform Architect with 5+ years of experience designing production cloud and AI infrastructure across Microsoft Azure and AWS. Proven track record architecting Azure OpenAI, Azure AI Foundry, Databricks, and Kubernetes (AKS) workloads powering a Growth Intelligence prediction platform (>60% prediction success rate), sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 escalations on the first day, and automating multi-environment IaC provisioning in under 15 minutes.",
+  "skill_category_order": [
+    "AI Platform Engineering & MLOps",
+    "Cloud & Container Infrastructure",
+    "CI/CD, IaC & Workflow Automation",
+    "Observability, Governance & Security",
+    "Networking & Production Operations"
+  ],
+  "pruned_skills": {
+    "AI Platform Engineering & MLOps": [
+      "Azure OpenAI Production Deployment (AKS Pods/Nodes)",
+      "Azure AI Foundry & Databricks Platform Integration",
+      "GitHub Copilot Enterprise & Microsoft Copilot in DfM (TsG/Wiki Knowledge Integration)",
+      "AI-Driven ClickUp REST API Workflow Automation"
+    ],
+    "Cloud & Container Infrastructure": [
+      "Microsoft Azure (AKS, App Service, Key Vault, Functions, Monitor, ACA, ACR)",
+      "AWS (EC2, VPC, S3, Lambda, IAM, CloudWatch, EKS, ECS)",
+      "Kubernetes (KCNA Certified), Docker & Podman"
+    ],
+    "CI/CD, IaC & Workflow Automation": [
+      "Terraform, ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "Python, Bash, PowerShell, YAML, REST APIs"
+    ],
+    "Observability, Governance & Security": [
+      "AI-Assisted Observability (Azure Monitor, Application Insights, AWS CloudWatch)",
+      "Zero-Trust IAM, Private Endpoints, Azure Key Vault & FinOps Optimization"
+    ],
+    "Networking & Production Operations": [
+      "VPCs, VNets, VPN Connectivity, NSGs & Disaster Recovery",
+      "Linux / Ubuntu Server, Architecture Diagrams & SOPs"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "azure openai",
+    "ai foundry",
+    "databricks",
+    "prediction",
+    ">60%",
+    "copilot",
+    "ai-assisted",
+    "ml",
+    "kubernetes",
+    "aks",
+    "clickup",
+    "rest api",
+    "terraform",
+    "finops",
+    "99.9%",
+    "99%",
+    "15 minutes"
+  ],
+  "ats_keyword_bank": [
+    "Azure OpenAI",
+    "Azure AI Foundry",
+    "Databricks",
+    "AI Platform",
+    "MLOps",
+    "Kubernetes",
+    "AKS",
+    "KCNA",
+    "ACR",
+    "GitHub Copilot Enterprise",
+    "Microsoft Copilot",
+    "AWS",
+    "Microsoft Azure",
+    "Terraform",
+    "Bicep",
+    "GitHub Actions",
+    "Azure DevOps",
+    "Python",
+    "REST API",
+    "Observability",
+    "Azure Monitor",
+    "Application Insights",
+    "FinOps",
+    "Zero-Trust",
+    "Azure Key Vault",
+    "Private Endpoints"
+  ],
+  "certification_priority": [
+    "AWS Certified Solutions Architect – Associate",
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Developer – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} position at {company}. Combining 5+ years of production AWS and Microsoft Azure engineering with a B.Sc. in Computer Science from the University of Nigeria, Nsukka and active AWS Solutions Architect – Associate, KCNA, and AWS Developer – Associate certifications, I specialize in turning modern AI services into reliable, observable, and cost-controlled cloud platforms.",
+      "At GVOC, I architected and deployed Azure OpenAI, Azure AI Foundry, and Databricks alongside containerized application workloads on Kubernetes (AKS) and Azure Container Registry (ACR), powering a Growth Intelligence AI prediction platform that achieved a >60% prediction success rate. I paired those workloads with AI-assisted observability, private endpoints, Azure Key Vault secret management, FinOps cost optimization, GitHub Copilot Enterprise CI/CD workflows, and AI-driven ClickUp REST API automations for documentation and sprint tracking.",
+      "Previously at TeKnowledge (October 2021 – July 31, 2026), I integrated Microsoft Copilot into DfM incident workflows backed by Troubleshooting Guides (TsG) and internal engineering wikis, while sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 escalations on the first day, and compressing multi-environment IaC provisioning to under 15 minutes. My independent GitHub repositories—sre-assessment (OpenTelemetry and Elastic Stack telemetry on AKS) and NovaPay (serverless AWS SAM, Lambda, DynamoDB PITR, GitHub OIDC, STRIDE, and Prometheus)—further reflect my focus on measurable, secure cloud systems.",
+      "I bring end-to-end ownership from AI service architecture and container orchestration to security governance and production reliability. I would welcome the chance to discuss how I can help scale {company}'s AI platform initiatives as a {target_role}."
+    ]
+  }
+}

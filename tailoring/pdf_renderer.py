@@ -45,10 +45,30 @@ def _find_browser_binary() -> Optional[str]:
     return None
 
 
+def _clean_markdown_links(text: str) -> str:
+    """
+    Converts Markdown links `[label](url)` into clean plain text without leaking
+    raw `mailto:` schemes (e.g. `[a@b.com](mailto:a@b.com)` -> `a@b.com`).
+    """
+    def _repl(match: re.Match[str]) -> str:
+        label = match.group(1).strip()
+        url = match.group(2).strip()
+        if url.lower().startswith("mailto:"):
+            addr = url[7:].strip()
+            if not addr or label.lower() == addr.lower() or "@" in label:
+                return label or addr
+            return f"{label} ({addr})"
+        if label.lower() == url.lower():
+            return label
+        return f"{label} ({url})"
+
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _repl, text)
+
+
 def _escape_pdf_text(text: str) -> str:
     """Escapes parentheses and backslashes for PDF literal strings and normalizes to Latin-1."""
     replacements = {
-        "\u2014": "--",
+        "\u2014": " - ",
         "\u2013": "-",
         "\u2022": "*",
         "\u2018": "'",
@@ -111,9 +131,9 @@ def render_text_to_pdf_bytes(text: str, title: str = "Application Document") -> 
             visual_lines.append(("", False, 5.0))
             visual_lines.append((stripped, True, 10.5))
         else:
-            clean = re.sub(r"\*\*([^*]+)\*\*", r"\1", stripped)
-            clean = re.sub(r"\*([^*]+)\*", r"\1", clean)
-            clean = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", clean)
+            clean = _clean_markdown_links(stripped)
+            clean = re.sub(r"\*\*([^*]+)\*\*", r"\1", clean)
+            clean = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\1", clean)
             is_bold = stripped.startswith("**") and stripped.endswith("**")
             for w_line in _wrap_line(clean, max_chars=94):
                 visual_lines.append((w_line, is_bold, 9.5))
@@ -191,13 +211,38 @@ def render_text_to_pdf_bytes(text: str, title: str = "Application Document") -> 
     return bytes(out)
 
 
+def _build_docx_runs_xml(text: str) -> str:
+    """Converts inline **bold** and *italic* markdown into clean OOXML <w:r> runs."""
+    clean = _clean_markdown_links(text)
+    parts = re.split(r"(\*\*[^*]+\*\*)", clean)
+    runs: List[str] = []
+    for part in parts:
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            inner = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\1", part[2:-2])
+            runs.append(
+                f'<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">{html.escape(inner)}</w:t></w:r>'
+            )
+        else:
+            inner = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\1", part)
+            if inner:
+                runs.append(
+                    f'<w:r><w:t xml:space="preserve">{html.escape(inner)}</w:t></w:r>'
+                )
+    if not runs:
+        return '<w:r><w:t xml:space="preserve"></w:t></w:r>'
+    return "".join(runs)
+
+
 def render_markdown_to_docx_bytes(markdown_text: str) -> bytes:
     """Creates an editable, single-column Word document from generated Markdown."""
     document_paragraphs: List[str] = []
     for line in markdown_text.splitlines():
         stripped = line.strip()
         if not stripped or stripped == "---":
-            document_paragraphs.append("<w:p/>")
+            if not document_paragraphs or document_paragraphs[-1] != "<w:p/>":
+                document_paragraphs.append("<w:p/>")
             continue
 
         style = "Normal"
@@ -211,12 +256,9 @@ def render_markdown_to_docx_bytes(markdown_text: str) -> bytes:
         elif stripped.startswith(("- ", "* ")):
             style, text = "ListParagraph", "\u2022 " + stripped[2:].strip()
 
-        text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", text)
-        text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
-        text = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\1", text)
+        runs_xml = _build_docx_runs_xml(text)
         document_paragraphs.append(
-            f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>'
-            f'<w:r><w:t xml:space="preserve">{html.escape(text)}</w:t></w:r></w:p>'
+            f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{runs_xml}</w:p>'
         )
 
     document_xml = (

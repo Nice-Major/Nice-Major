@@ -1,0 +1,114 @@
+{
+  "template_id": "devsecops",
+  "display_name": "DevSecOps & AI Platform Security Engineer",
+  "role_lens": "devops",
+  "target_titles": [
+    "DevSecOps Engineer",
+    "Dev(Sec)Ops Engineer",
+    "Senior DevSecOps Engineer",
+    "Cloud Security Engineer",
+    "Security Operations Engineer"
+  ],
+  "headline": "DevSecOps & AI Platform Engineer | AWS & Azure Security Governance, Zero-Trust IAM, Kubernetes (KCNA) & Secure CI/CD",
+  "summary": "DevSecOps and AI Platform Engineer with 5+ years of production experience embedding Zero-Trust security, IAM governance, private networking, and automated compliance into AWS and Microsoft Azure platforms. Proven record securing Kubernetes (AKS) and Azure OpenAI production workloads (>60% prediction success rate), sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 incidents on the first day, and cutting compliant multi-environment IaC provisioning to under 15 minutes.",
+  "skill_category_order": [
+    "DevSecOps & Cloud Security Governance",
+    "Secure CI/CD & Infrastructure as Code",
+    "Containers, Kubernetes & AI Platforms",
+    "Cloud Platforms & Private Networking",
+    "Observability & Incident Reliability"
+  ],
+  "pruned_skills": {
+    "DevSecOps & Cloud Security Governance": [
+      "IAM Least-Privilege & RBAC Access Controls",
+      "Zero-Trust & Defense-in-Depth Architecture",
+      "Azure Key Vault Secret & Certificate Management",
+      "CVSS Vulnerability Checks, OS Patching & Disaster Recovery"
+    ],
+    "Secure CI/CD & Infrastructure as Code": [
+      "Terraform, ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "GitHub Copilot Enterprise",
+      "Python, Bash, PowerShell, YAML"
+    ],
+    "Containers, Kubernetes & AI Platforms": [
+      "Kubernetes (KCNA Certified, AKS, EKS)",
+      "Docker, Podman & Azure Container Registry (ACR)",
+      "Azure OpenAI, Azure AI Foundry & Databricks"
+    ],
+    "Cloud Platforms & Private Networking": [
+      "AWS (VPC, IAM, EC2, S3, Lambda, CloudWatch, Systems Manager)",
+      "Microsoft Azure (VNets, Private Endpoints, NSGs, VPN Gateway, App Service)",
+      "Linux / Ubuntu & Windows Server Hardening"
+    ],
+    "Observability & Incident Reliability": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "Distributed Logs, Metrics & Traces",
+      "Runbooks, Architecture Diagrams & SOPs"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "devsecops",
+    "vulnerability",
+    "key vault",
+    "private endpoints",
+    "iam",
+    "nsgs",
+    "security",
+    "patching",
+    "disaster recovery",
+    "ci/cd",
+    "terraform",
+    "azure openai",
+    "kubernetes",
+    "aks",
+    "99.9%",
+    "99%",
+    "15 minutes"
+  ],
+  "ats_keyword_bank": [
+    "DevSecOps",
+    "Zero-Trust",
+    "Defense-in-Depth",
+    "IAM",
+    "Azure Key Vault",
+    "Private Endpoints",
+    "NSGs",
+    "Security Groups",
+    "CVSS",
+    "Vulnerability Checks",
+    "Disaster Recovery",
+    "Kubernetes",
+    "KCNA",
+    "AKS",
+    "Docker",
+    "Podman",
+    "Terraform",
+    "Bicep",
+    "GitHub Actions",
+    "Azure DevOps",
+    "Azure OpenAI",
+    "AWS",
+    "Microsoft Azure",
+    "Linux",
+    "Observability"
+  ],
+  "certification_priority": [
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Solutions Architect – Associate",
+    "AWS Certified Developer – Associate",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)",
+    "Kubernetes and Cloud Native Essentials (KCNE)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} opportunity at {company}. With 5+ years of production cloud and DevSecOps experience across AWS and Microsoft Azure, supported by a B.Sc. in Computer Science from the University of Nigeria, Nsukka, active KCNA, AWS Solutions Architect – Associate, and AWS Developer – Associate certifications, and ongoing study toward the Cisco CyberOps Associate (CBROPS 200-201), I build security directly into cloud delivery pipelines rather than bolting it on after release.",
+      "At GVOC, I designed and secured enterprise cloud topologies using VPCs, VNets, VPN connectivity, route tables, security groups, NSGs, private endpoints, and Azure Key Vault secrets and certificates while enforcing automated vulnerability checks, patching schedules, and disaster recovery controls. Alongside security governance, I architected Azure OpenAI, Azure AI Foundry, Databricks, and Kubernetes (AKS/ACR) infrastructure powering a Growth Intelligence AI prediction platform with a >60% prediction success rate, backed by Terraform, ARM/Bicep, GitHub Actions, and Azure DevOps.",
+      "Previously at TeKnowledge (October 2021 – July 31, 2026), I managed enterprise Azure workloads sustaining 99.9% uptime, resolved 99% of L3 escalations on the first day across Linux/OSS and containerized applications, and automated repeatable multi-environment provisioning in under 15 minutes. To reinforce security-by-design in open code, I built the independent NovaPay repository featuring AWS SAM, Lambda, API Gateway, DynamoDB PITR, Secrets Manager, GitHub OIDC federation, rootless Docker, STRIDE threat modeling, Prometheus telemetry, and an 8-gate DevSecOps CI/CD pipeline.",
+      "I bring a pragmatic balance of security rigor, automation speed, and operational clarity that helps engineering teams ship safely without friction. I would welcome the opportunity to discuss how I can strengthen {company}'s cloud security posture in the {target_role} role."
+    ]
+  }
+}

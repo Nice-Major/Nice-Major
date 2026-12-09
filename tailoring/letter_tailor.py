@@ -24,12 +24,43 @@ from ingestion.models import (
 )
 from ingestion.parser import get_embedded_default_profile, load_profile_from_dict
 from ingestion.text_utils import (
+    BROKEN_SPACE_GLITCHES,
+    INVISIBLE_CHARS_REGEX,
+    LIGATURE_HORN_GLITCHES,
+    SPACE_NORMALIZATION_MAP,
+    UNICODE_LIGATURE_MAP,
     clean_ats_text,
     extract_clean_words,
     safe_filename,
     sanitize_ligatures,
     strip_markdown,
 )
+from tailoring.role_templates import (
+    render_blueprint_paragraphs,
+    resolve_role_template,
+    should_apply_role_template,
+)
+
+
+def _clean_letter_typography(text: str) -> str:
+    """
+    Purges Unicode presentation ligatures, horn glitches, and invisible chars
+    while preserving clean typographic en-dashes (–) and em-dashes (—).
+    """
+    if not text:
+        return ""
+    result = INVISIBLE_CHARS_REGEX.sub("", text)
+    for bad_space, repl in SPACE_NORMALIZATION_MAP.items():
+        if bad_space in result:
+            result = result.replace(bad_space, repl)
+    for lig, repl in UNICODE_LIGATURE_MAP.items():
+        if lig in result:
+            result = result.replace(lig, repl)
+    for pattern, repl in LIGATURE_HORN_GLITCHES:
+        result = pattern.sub(repl, result)
+    for pattern, repl in BROKEN_SPACE_GLITCHES:
+        result = pattern.sub(repl, result)
+    return result
 
 
 # ============================================================================
@@ -511,14 +542,14 @@ def _render_html(
   <title>Cover Letter - {name_esc} - {role_esc}</title>
   <style>
     @page {{
-      size: letter;
-      margin: 1in;
+      size: A4;
+      margin: 14mm 16mm;
     }}
     body {{
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 11pt;
-      line-height: 1.5;
-      color: #1a1a1a;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.45;
+      color: #1E293B;
       background: #ffffff;
       max-width: 800px;
       margin: 0 auto;
@@ -701,16 +732,39 @@ def generate_cover_letter(
         "target_role": role,
     }
 
-    # 5. Synthesize STAR Paragraphs (optional LLM Writer + Fact Judge -> upgraded deterministic fallback)
+    # 5. Synthesize Paragraphs (Role-Template Blueprint + optional LLM Writer + Fact Judge -> fallback)
     salutation = _build_salutation(company)
     use_llm = bool(kwargs.get("use_llm", False))
+    template_id = kwargs.get("template_id")
+
+    active_template: Optional[Dict[str, Any]] = None
+    if should_apply_role_template(profile, template_id=template_id):
+        active_template = resolve_role_template(role, template_id=template_id)
+
+    blueprint_paragraphs: List[str] = []
+    if active_template:
+        blueprint_paragraphs = render_blueprint_paragraphs(
+            active_template,
+            company_name=company,
+            target_role=role,
+            tone=active_tone,
+            matched_skills=matched_skills,
+        )
+
     llm_paragraphs: Optional[List[str]] = None
     if use_llm and job_text and job_text.strip():
         try:
             from tailoring.llm_tailor import draft_llm_cover_letter_paragraphs
+            llm_job_text = job_text
+            if blueprint_paragraphs:
+                llm_job_text = (
+                    f"{job_text.strip()}\n\n"
+                    f"ROLE_TEMPLATE_BLUEPRINT (refine and adapt these 4 grounded paragraphs for this company and JD):\n"
+                    + "\n\n".join(blueprint_paragraphs)
+                )
             llm_paragraphs = draft_llm_cover_letter_paragraphs(
                 profile=profile,
-                job_text=job_text,
+                job_text=llm_job_text,
                 target_role=role,
                 company_name=company,
                 tone=active_tone,
@@ -720,6 +774,8 @@ def generate_cover_letter(
 
     if llm_paragraphs:
         all_paragraphs = llm_paragraphs
+    elif blueprint_paragraphs:
+        all_paragraphs = blueprint_paragraphs
     else:
         opening_p = _build_opening_paragraph(profile, role, company, active_tone, matched_skills=matched_skills)
         body_paragraphs = _build_star_body_paragraphs(profile, role, company, matched_skills, active_tone, job_text=job_text)
@@ -757,7 +813,7 @@ def generate_cover_letter(
         )
 
     # 7. Post-Processing & Typographic Sanitization
-    sanitized = sanitize_ligatures(raw_output)
+    sanitized = sanitize_ligatures(raw_output) if fmt == "txt" else _clean_letter_typography(raw_output)
 
     # Zero Buzzword Police
     for buzzword in BANNED_BUZZWORDS:
@@ -781,6 +837,7 @@ def generate_cover_letter_pdf(
     output_pdf_path: Optional[Union[str, Path]] = None,
     use_browser: bool = True,
     use_llm: bool = False,
+    template_id: Optional[str] = None,
 ) -> bytes:
     """
     Renders a tailored, STAR-methodology Cover Letter directly into a 1-page binary PDF (.pdf).
@@ -797,6 +854,7 @@ def generate_cover_letter_pdf(
         tone=tone,
         date_str=date_str,
         use_llm=use_llm,
+        template_id=template_id,
     )
     txt_cl = generate_cover_letter(
         candidate=candidate,
@@ -807,6 +865,7 @@ def generate_cover_letter_pdf(
         tone=tone,
         date_str=date_str,
         use_llm=False,
+        template_id=template_id,
     )
     if use_browser:
         return render_html_to_pdf_bytes(html_cl, fallback_text=txt_cl, output_pdf_path=output_pdf_path)

@@ -2,11 +2,13 @@ name: Daily Career Opportunity & Stepcon Digest
 
 on:
   schedule:
-    # Primary off-peak trigger: 06:37 UTC = 07:37 AM WAT (UTC+1)
-    # Avoids top-of-the-hour (:00) GitHub Actions queue congestion so mail arrives by 08:00 AM WAT.
-    - cron: '37 6 * * *'
-    # Safety backup trigger at 07:00 UTC (08:00 AM WAT); daily idempotency skips automatically if 06:37 succeeded.
+    # Primary JIT delivery is triggered by Cloudflare Workers Cron (infra/cloudflare-cron/)
+    # firing workflow_dispatch at 07:48 AM WAT (06:48 UTC) & 07:55 AM WAT (06:55 UTC),
+    # bypassing GitHub Actions' 8-13+ hour on:schedule queue jitter.
+    # These GitHub crons serve strictly as disaster-recovery fallbacks and skip in <10s
+    # via WAT-date idempotency once Cloudflare (or cron-job.org) has delivered today's digest.
     - cron: '0 7 * * *'
+    - cron: '15 7 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -25,7 +27,7 @@ on:
         default: false
         type: boolean
       ats_rotation_mode:
-        description: 'Cross-company ATS rotation mode (sequential or random)'
+        description: 'Cross-company ATS rotation mode (leave empty for self-learning adaptive bandit, or set sequential/random)'
         required: false
         default: ''
         type: string
@@ -36,7 +38,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
   models: read
 
 concurrency:
@@ -45,7 +47,7 @@ concurrency:
 
 jobs:
   dispatch:
-    name: Execute Daily 8:00 AM Dispatch Pipeline
+    name: Execute Daily 8:00 AM WAT Dispatch Pipeline
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -53,13 +55,31 @@ jobs:
       - name: Checkout Repository (Nice-Major/Nice-Major)
         uses: actions/checkout@v4
 
-      - name: Restore persisted dispatch and feedback state
+      - name: Restore Fallback State Cache (actions/cache@v4)
         uses: actions/cache@v4
         with:
           path: output/state/
           key: career-state-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             career-state-${{ runner.os }}-
+
+      - name: Restore Durable State from Orphan state Branch
+        run: |
+          mkdir -p output/state
+          if git ls-remote --exit-code --heads origin state >/dev/null 2>&1; then
+            git fetch --depth=1 origin state:refs/remotes/origin/state
+            TMP_STATE=$(mktemp -d)
+            git archive origin/state | tar -x -C "$TMP_STATE"
+            for f in dispatch_log.json opportunity_history.json learning_state.json ats_board_registry.json role_feedback.json fellowship_history.json admin_status.json; do
+              if [ -f "$TMP_STATE/$f" ]; then
+                cp "$TMP_STATE/$f" "output/state/$f"
+              fi
+            done
+            rm -rf "$TMP_STATE"
+            echo "Restored durable state files from orphan 'state' branch."
+          else
+            echo "Orphan 'state' branch not initialized yet; using fallback cache / fresh state."
+          fi
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -73,7 +93,10 @@ jobs:
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-      - name: Execute Daily 8:00 AM Dispatch & Workflow Self-Review Audit
+      - name: Run Career Platform V2 CI Guard
+        run: python cli/main.py check --mode ci
+
+      - name: Execute Daily 8:00 AM WAT Dispatch & Unified Control Loop
         env:
           CANDIDATE_NAME: 'John Victor Aniekwe'
           NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL || 'aniekwevictor9@gmail.com' }}
@@ -96,7 +119,7 @@ jobs:
           PERSONIO_SUBDOMAINS: ${{ vars.PERSONIO_SUBDOMAINS || '' }}
           ATS_DISCOVERY_ENABLED: ${{ vars.ATS_DISCOVERY_ENABLED || 'true' }}
           ATS_PROVIDERS: ${{ vars.ATS_PROVIDERS || 'greenhouse,lever,ashby,smartrecruiters,workable,personio' }}
-          ATS_ROTATION_MODE: ${{ github.event.inputs.ats_rotation_mode || vars.ATS_ROTATION_MODE || 'sequential' }}
+          ATS_ROTATION_MODE: ${{ github.event.inputs.ats_rotation_mode || vars.ATS_ROTATION_MODE || '' }}
           ATS_BOARDS_PER_PROVIDER: ${{ github.event.inputs.ats_boards_per_provider || vars.ATS_BOARDS_PER_PROVIDER || '40' }}
           ATS_CATALOG_SYNC_DAYS: ${{ vars.ATS_CATALOG_SYNC_DAYS || '7' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,10 +140,56 @@ jobs:
           FORCE_FLAG="${{ github.event.inputs.force == 'true' && '--force' || '' }}"
           PER_OPP_FLAG="${{ github.event.inputs.per_opportunity == 'true' && '--per-opportunity' || '' }}"
           python -m scheduler.daily_dispatch $LIVE_FLAG $FORCE_FLAG $PER_OPP_FLAG
-          LATEST_LEARN=$(ls -t output/workflow_reviews/self_learning_report_*.md 2>/dev/null | head -n 1 || true)
-          if [ -n "$LATEST_LEARN" ] && [ -n "$GITHUB_STEP_SUMMARY" ]; then
-            cat "$LATEST_LEARN" >> "$GITHUB_STEP_SUMMARY"
+          LATEST_CONTROL=$(ls -t output/workflow_reviews/daily_control_report_*.md 2>/dev/null | head -n 1 || true)
+          if [ -n "$LATEST_CONTROL" ] && [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            cat "$LATEST_CONTROL" >> "$GITHUB_STEP_SUMMARY"
+          else
+            LATEST_LEARN=$(ls -t output/workflow_reviews/self_learning_report_*.md 2>/dev/null | head -n 1 || true)
+            if [ -n "$LATEST_LEARN" ] && [ -n "$GITHUB_STEP_SUMMARY" ]; then
+              cat "$LATEST_LEARN" >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
+
+      - name: Persist Durable State to Orphan state Branch
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          GH_STATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -d output/state ]; then
+            echo "No output/state directory to persist."
+            exit 0
+          fi
+          STATE_WORK=$(mktemp -d)
+          AUTH_REMOTE="https://x-access-token:${GH_STATE_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$AUTH_REMOTE" state >/dev/null 2>&1; then
+            git clone --depth=1 --branch state "$AUTH_REMOTE" "$STATE_WORK"
+          else
+            git init "$STATE_WORK"
+            git -C "$STATE_WORK" checkout --orphan state
+            git -C "$STATE_WORK" remote add origin "$AUTH_REMOTE"
+          fi
+          COPIED=0
+          for f in dispatch_log.json opportunity_history.json learning_state.json ats_board_registry.json role_feedback.json fellowship_history.json admin_status.json; do
+            if [ -f "output/state/$f" ]; then
+              cp "output/state/$f" "$STATE_WORK/$f"
+              COPIED=1
+            fi
+          done
+          if [ "$COPIED" -eq 0 ]; then
+            echo "No state JSON files present; skipping state branch push."
+            rm -rf "$STATE_WORK"
+            exit 0
+          fi
+          git -C "$STATE_WORK" config user.name "github-actions[bot]"
+          git -C "$STATE_WORK" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$STATE_WORK" add -A
+          if git -C "$STATE_WORK" diff --cached --quiet; then
+            echo "No state changes to commit."
+          else
+            git -C "$STATE_WORK" commit -m "chore(state): persist daily career platform state (${GITHUB_RUN_ID})"
+            git -C "$STATE_WORK" push origin HEAD:refs/heads/state || echo "Warning: state branch push skipped (fallback cache active)."
+          fi
+          rm -rf "$STATE_WORK"
 
       - name: Upload Daily Digest, PDF Packages & Workflow Audit Artifacts
         uses: actions/upload-artifact@v4
@@ -136,5 +205,7 @@ jobs:
             output/audit/
             output/state/dispatch_log.json
             output/state/learning_state.json
+            output/state/fellowship_history.json
+            output/state/admin_status.json
           retention-days: 30
           if-no-files-found: ignore

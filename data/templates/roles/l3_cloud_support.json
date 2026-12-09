@@ -1,0 +1,115 @@
+{
+  "template_id": "l3_cloud_support",
+  "display_name": "Senior L3 Cloud Support & Escalation Engineer",
+  "role_lens": "support",
+  "target_titles": [
+    "Technical Support Engineer (L3)",
+    "Technical Support Engineer",
+    "Cloud Support Engineer",
+    "L3 Cloud Escalation Engineer",
+    "Application Support Engineer",
+    "IT Specialist / Administrator",
+    "IT Operations Specialist"
+  ],
+  "headline": "Senior L3 Cloud Support & Escalation Engineer | Azure App Service (Dev & OSS), AWS, Linux RCA & 99% First-Day Resolution",
+  "summary": "Customer-focused L3 Cloud Support and Escalation Engineer with 5+ years of experience diagnosing and resolving complex production incidents across Microsoft Azure, AWS, Linux/Ubuntu, Windows Server, and Kubernetes environments. Proven record achieving a 99% L3 first-day resolution rate and 99.9% enterprise Azure uptime, accelerating triage via Microsoft Copilot in DfM with TsG and wiki knowledge bases, automating deployment tooling in under 15 minutes, and supporting AKS/Azure OpenAI platforms (>60% prediction success rate).",
+  "skill_category_order": [
+    "L3 Escalation, RCA & Incident Management",
+    "Cloud Platforms & App Operations",
+    "Observability, Telemetry & Knowledge Bases",
+    "Linux, Windows & Network Troubleshooting",
+    "Scripting, Automation & Containers"
+  ],
+  "pruned_skills": {
+    "L3 Escalation, RCA & Incident Management": [
+      "Structured Root-Cause Analysis (99% L3 First-Day Resolution)",
+      "Enterprise SLA Governance (99.9% Uptime)",
+      "Microsoft Copilot in DfM (TsG & Engineering Wiki Integration)",
+      "SOPs, Troubleshooting Guides (TsG) & Operational Runbooks"
+    ],
+    "Cloud Platforms & App Operations": [
+      "Microsoft Azure (App Service Dev & OSS, VMs, AKS, Key Vault, Functions, Backup)",
+      "AWS (EC2, VPC, S3, Lambda, IAM, Systems Manager)"
+    ],
+    "Observability, Telemetry & Knowledge Bases": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "Distributed Logs, Metrics & Traces Diagnostics",
+      "REST API & ClickUp Incident/Documentation Automation"
+    ],
+    "Linux, Windows & Network Troubleshooting": [
+      "Linux / Ubuntu Server & Windows Server Diagnostics",
+      "VPCs, VNets, VPN Connectivity, NSGs, Private Endpoints & Patching"
+    ],
+    "Scripting, Automation & Containers": [
+      "Bash, PowerShell, Python, Terraform & Bicep",
+      "Kubernetes (KCNA Certified), Docker & Podman"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "99%",
+    "l3",
+    "root-cause",
+    "copilot",
+    "dfm",
+    "tsg",
+    "csat",
+    "99.9%",
+    "observability",
+    "knowledge base",
+    "azure monitor",
+    "application insights",
+    "cloudwatch",
+    "15 minutes",
+    "banking",
+    "troubleshooting",
+    "patching"
+  ],
+  "ats_keyword_bank": [
+    "L3 Technical Support",
+    "Cloud Support Engineer",
+    "Escalation Engineer",
+    "Azure App Service",
+    "Root-Cause Analysis",
+    "RCA",
+    "Troubleshooting Guides",
+    "TsG",
+    "CSAT",
+    "SLA",
+    "Microsoft Copilot",
+    "Azure Monitor",
+    "Application Insights",
+    "AWS CloudWatch",
+    "Distributed Logs",
+    "Metrics",
+    "Traces",
+    "Linux",
+    "Ubuntu",
+    "Windows Server",
+    "Kubernetes",
+    "Docker",
+    "AWS",
+    "Microsoft Azure",
+    "Bash",
+    "PowerShell",
+    "Python",
+    "Runbooks"
+  ],
+  "certification_priority": [
+    "AWS Certified Developer – Associate",
+    "AWS Certified Solutions Architect – Associate",
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} position at {company}. With 5+ years of hands-on enterprise cloud support and infrastructure engineering experience across Microsoft Azure, AWS, Linux, Windows Server, and containers—backed by a B.Sc. in Computer Science from the University of Nigeria, Nsukka and active AWS Developer – Associate, AWS Solutions Architect – Associate, and KCNA certifications—I excel at turning high-severity escalations into calm, rapid, root-cause resolutions.",
+      "At TeKnowledge (October 2021 – July 31, 2026), I served as a Cloud Engineer supporting Azure App Service (Dev & OSS) enterprise customers, achieving a 99% L3 first-day resolution rate and sustaining 99.9% platform uptime. I integrated Microsoft Copilot into DfM incident workflows backed by Troubleshooting Guides (TsG) and internal engineering wikis to accelerate triage and boost team-wide CSAT, while configuring end-to-end telemetry across Azure Monitor, Application Insights, and AWS CloudWatch and reducing multi-environment provisioning to under 15 minutes via IaC and Bash, Python, and PowerShell scripts.",
+      "Currently at GVOC, I support and operate hybrid AWS and Azure infrastructure, Kubernetes (AKS) workloads, private networking, Azure Key Vault, and Azure OpenAI services (>60% AI prediction success rate), while automating SOPs, architecture diagrams, and ClickUp sprint updates via REST APIs. Earlier operations roles at Access Bank Plc, the State Ministry of Finance, Budget & National Planning, and NAMA strengthened my ability to diagnose mission-critical banking, public-sector, and aviation IT systems under tight SLAs.",
+      "I pair deep technical diagnostics with clear customer communication and reusable knowledge-base authoring so every solved incident makes the whole support organization stronger. I would welcome the opportunity to discuss how I can deliver immediate impact for {company} as a {target_role}."
+    ]
+  }
+}

@@ -1,19 +1,22 @@
-<#
+﻿<#
 .SYNOPSIS
-    Automated Windows Task Scheduler Registration for Daily 8:00 AM Career Dispatch.
+    Automated Windows Task Scheduler Registration for Daily 8:00 AM WAT Career Dispatch.
 .DESCRIPTION
-    Registers a daily scheduled task running at 08:00 AM WAT to execute the
-    Career Automation and Stepcon Solutions dispatch pipeline via Python.
+    Registers a daily scheduled task running at 07:50 AM WAT (default) to execute the
+    Career Platform V2 and Stepcon Solutions dispatch pipeline via Python as an optional
+    local Windows backup alongside Cloudflare Workers JIT Cron + GitHub Actions.
 .PARAMETER TaskName
     Name of the scheduled task (default: "CareerAutomationDailyDispatch").
 .PARAMETER RunTime
-    Daily execution time in 24-hr format (default: "08:00").
+    Daily execution time in 24-hr local WAT format (default: "07:50").
 .PARAMETER ProjectPath
-    Root path to the career_automation repository.
+    Root path to the Career Development repository (defaults to parent of this script's folder).
 .PARAMETER PythonExe
     Path to the python interpreter executable (auto-detected if omitted).
+.PARAMETER Live
+    Execute in live SMTP mode (`--live`). If omitted, defaults safely to offline `--dry-run`.
 .PARAMETER DryRun
-    Configure task to execute in offline dry-run mode (exporting .eml).
+    Explicitly force offline dry-run mode (exporting .eml without sending SMTP email).
 .PARAMETER Unregister
     Removes the scheduled task from the system.
 #>
@@ -21,17 +24,22 @@
 [CmdletBinding()]
 param (
     [string]$TaskName = "CareerAutomationDailyDispatch",
-    [string]$RunTime = "08:00",
-    [string]$ProjectPath = "C:\Users\user\teamwork_projects\career_automation",
+    [string]$RunTime = "07:50",
+    [string]$ProjectPath = "",
     [string]$PythonExe = "",
-    [switch]$DryRun = $true,
+    [switch]$Live,
+    [switch]$DryRun,
     [switch]$Unregister
 )
 
 $ErrorActionPreference = "Stop"
 
+if (-not $ProjectPath) {
+    $ProjectPath = Split-Path -Parent $PSScriptRoot
+}
+
 Write-Host "==================================================================" -ForegroundColor Cyan
-Write-Host "Career Automation & Stepcon Solutions — Task Scheduler Manager" -ForegroundColor Cyan
+Write-Host "Career Platform V2 & Stepcon Solutions — Task Scheduler Manager" -ForegroundColor Cyan
 Write-Host "==================================================================" -ForegroundColor Cyan
 
 # 1. Handle Unregister Request
@@ -53,7 +61,7 @@ if (-not $PythonExe -or -not (Test-Path -Path $PythonExe)) {
     if ($pyCmd) {
         $PythonExe = $pyCmd.Source
     } else {
-        $PythonExe = "C:\Program Files\Python315\python.exe"
+        $PythonExe = "C:\Program Files\Python311\python.exe"
     }
 }
 
@@ -66,16 +74,21 @@ if (-not (Test-Path -Path $ProjectPath)) {
     Write-Error "Project workspace directory not found at: '$ProjectPath'."
 }
 
+$useLiveMode = ($Live.IsPresent) -and (-not $DryRun.IsPresent)
+$modeLabel = if ($useLiveMode) { "LIVE (--live)" } else { "DRY-RUN (--dry-run)" }
+
 Write-Host "[*] Configuration Parameters:" -ForegroundColor Cyan
 Write-Host "    Task Name    : $TaskName"
-Write-Host "    Daily Time   : $RunTime AM WAT"
+Write-Host "    Daily Time   : $RunTime WAT"
 Write-Host "    Project Root : $ProjectPath"
 Write-Host "    Python Exe   : $PythonExe"
-Write-Host "    Dry Run Mode : $DryRun"
+Write-Host "    Dispatch Mode: $modeLabel"
 
 # 4. Construct Quoted Action Command
 $argString = "-m scheduler.daily_dispatch"
-if ($DryRun) {
+if ($useLiveMode) {
+    $argString += " --live"
+} else {
     $argString += " --dry-run"
 }
 
@@ -84,7 +97,7 @@ $action = New-ScheduledTaskAction `
     -Argument $argString `
     -WorkingDirectory "`"$ProjectPath`""
 
-# 5. Construct Daily Trigger at 8:00 AM
+# 5. Construct Daily Trigger
 $trigger = New-ScheduledTaskTrigger -Daily -At $RunTime
 
 # 6. Configure Resilience Settings (Wake to run, start when available)
@@ -109,7 +122,7 @@ Register-ScheduledTask `
     -Trigger $trigger `
     -Settings $settings `
     -Principal $principal `
-    -Description "Automated Daily 8:00 AM WAT Career Opportunity Digest & Application Tailoring" `
+    -Description "Career Platform V2 Automated Daily 08:00 AM WAT Opportunity & Fellowship Dispatch" `
     -Force | Out-Null
 
 Write-Host "[+] Task '$TaskName' successfully registered and active!" -ForegroundColor Green

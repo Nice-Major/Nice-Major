@@ -1,0 +1,116 @@
+{
+  "template_id": "cloud_infra_linux",
+  "display_name": "Cloud Infrastructure & Linux Systems Engineer",
+  "role_lens": "infra",
+  "target_titles": [
+    "Cloud Infrastructure Engineer",
+    "Linux Systems Engineer",
+    "System Administrator",
+    "Systems Administrator",
+    "Hybrid Cloud Administrator",
+    "Cloud Systems Engineer"
+  ],
+  "headline": "Cloud Infrastructure & Linux Systems Engineer | AWS & Azure Compute, Hybrid Networking, OS Tuning & IaC",
+  "summary": "Cloud Infrastructure Engineer and Linux/Windows Systems Administrator with 5+ years of hands-on experience operating mission-critical compute, virtualization, storage, and hybrid networks across AWS and Microsoft Azure. Proven record sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 Linux/OSS and networking incidents on the first day, cutting multi-environment provisioning to under 15 minutes with Terraform and Bash/PowerShell, and supporting AKS/AI workloads (>60% prediction success rate).",
+  "skill_category_order": [
+    "Linux, Windows & Virtualization",
+    "Hybrid Cloud Networking & Security",
+    "Cloud Infrastructure (AWS & Azure)",
+    "Infrastructure as Code & Scripting",
+    "Monitoring, Reliability & Recovery"
+  ],
+  "pruned_skills": {
+    "Linux, Windows & Virtualization": [
+      "Linux / Ubuntu Server & Windows Server Administration",
+      "On-Premises Servers & Virtualization",
+      "CPU, Memory & OS Performance Tuning",
+      "User Administration, System Patching & Lifecycle Management"
+    ],
+    "Hybrid Cloud Networking & Security": [
+      "VPCs, VNets, VPN Connectivity, Route Tables & Private Endpoints",
+      "Security Groups, NSGs, IAM Access Controls & Azure Key Vault",
+      "CVSS Vulnerability Checks, Backup Restoration & Disaster Recovery"
+    ],
+    "Cloud Infrastructure (AWS & Azure)": [
+      "AWS (EC2, VPC, S3, Systems Manager, CloudWatch, IAM)",
+      "Microsoft Azure (Virtual Machines, App Service Dev & OSS, Backup, AKS, Monitor)"
+    ],
+    "Infrastructure as Code & Scripting": [
+      "Terraform, ARM Templates & Bicep",
+      "Advanced Bash Scripting, PowerShell, Python, YAML, Git"
+    ],
+    "Monitoring, Reliability & Recovery": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "Docker, Podman & Kubernetes (KCNA Certified)",
+      "SOPs & Operational Runbooks"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "linux",
+    "ubuntu",
+    "windows",
+    "hybrid cloud",
+    "performance tuning",
+    "vpcs",
+    "vnets",
+    "vpn",
+    "route tables",
+    "nsgs",
+    "patching",
+    "disaster recovery",
+    "backup",
+    "99.9%",
+    "99%",
+    "15 minutes",
+    "server",
+    "finops"
+  ],
+  "ats_keyword_bank": [
+    "Linux",
+    "Ubuntu Server",
+    "Windows Server",
+    "System Administration",
+    "Cloud Infrastructure",
+    "AWS",
+    "EC2",
+    "Systems Manager",
+    "Microsoft Azure",
+    "Virtual Machines",
+    "VPC",
+    "VNet",
+    "VPN Gateway",
+    "Route Tables",
+    "Private Endpoints",
+    "Security Groups",
+    "NSGs",
+    "Performance Tuning",
+    "Patching",
+    "Disaster Recovery",
+    "Backup",
+    "Terraform",
+    "Bicep",
+    "Bash",
+    "PowerShell",
+    "Python",
+    "Kubernetes",
+    "Docker"
+  ],
+  "certification_priority": [
+    "AWS Certified Solutions Architect – Associate",
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Developer – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} position at {company}. With 5+ years of hands-on experience administering Linux/Ubuntu Server, Windows Server, virtualization, and hybrid cloud infrastructure across AWS and Microsoft Azure—backed by a B.Sc. in Computer Science from the University of Nigeria, Nsukka and active AWS Solutions Architect – Associate, KCNA, and AWS Developer – Associate certifications—I keep core infrastructure stable, secure, and performant.",
+      "At GVOC, I administer and tune hybrid AWS and Azure infrastructure through routine health checks, capacity monitoring, OS performance tuning, patching schedules, disaster recovery drills, and FinOps cost optimization, while securing VPCs, VNets, VPN connectivity, route tables, security groups, NSGs, private endpoints, and Azure Key Vault. I also run containerized Kubernetes (AKS) and Azure OpenAI workloads supporting a Growth Intelligence AI prediction platform achieving a >60% prediction success rate.",
+      "Previously at TeKnowledge (October 2021 – July 31, 2026), I managed enterprise Azure infrastructure sustaining 99.9% platform uptime, resolved 99% of L3 Linux/OSS, container, and networking incidents on the first day, and built Terraform, ARM/Bicep, Bash, PowerShell, and Python automation that reduced multi-environment provisioning from hours to under 15 minutes. Earlier roles at Access Bank Plc, the State Ministry of Finance, Budget & National Planning, and NAMA grounded me in high-availability banking servers, on-premises LANs, backup operations, and disciplined system lifecycle administration.",
+      "I combine deep systems fundamentals with modern infrastructure automation and clear operational runbooks. I would welcome the opportunity to discuss how I can strengthen {company}'s core infrastructure reliability as a {target_role}."
+    ]
+  }
+}

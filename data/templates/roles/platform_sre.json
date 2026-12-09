@@ -1,0 +1,111 @@
+{
+  "template_id": "platform_sre",
+  "display_name": "Platform Engineer & Site Reliability Engineer (SRE)",
+  "role_lens": "devops",
+  "target_titles": [
+    "Platform Engineer",
+    "Site Reliability Engineer (SRE)",
+    "Senior Site Reliability Engineer",
+    "Kubernetes Engineer",
+    "Production Engineer"
+  ],
+  "headline": "Platform & Site Reliability Engineer (SRE) | Kubernetes (KCNA), Multi-Cloud Observability, Terraform & 99.9% SLA Operations",
+  "summary": "Platform and Site Reliability Engineer with 5+ years of experience operating high-availability cloud and Kubernetes platforms across AWS and Microsoft Azure. Proven record sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 production incidents on the first day through structured root-cause analysis, cutting multi-environment provisioning to under 15 minutes with Terraform and ARM/Bicep, and scaling AKS/Azure OpenAI workloads (>60% prediction success rate).",
+  "skill_category_order": [
+    "Kubernetes & Container Platforms",
+    "SRE, Observability & Incident Response",
+    "Platform Automation & IaC",
+    "Cloud Platforms (AWS & Azure)",
+    "Systems Performance & Networking"
+  ],
+  "pruned_skills": {
+    "Kubernetes & Container Platforms": [
+      "Kubernetes (KCNA Certified, AKS, EKS)",
+      "Pods & Nodes Lifecycle Management",
+      "Docker, Podman, AWS ECS, ACA & ACR",
+      "Microservices Architecture"
+    ],
+    "SRE, Observability & Incident Response": [
+      "SLI / SLO / SLA Compliance (99.9% Uptime, 99% First-Day L3 Resolution)",
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "Distributed Logs, Metrics & Traces",
+      "Prometheus/Grafana/Loki-Compatible Telemetry & Runbooks"
+    ],
+    "Platform Automation & IaC": [
+      "Terraform, ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "Python, Bash, PowerShell, YAML, Git"
+    ],
+    "Cloud Platforms (AWS & Azure)": [
+      "AWS (EC2, VPC, S3, Lambda, IAM, Systems Manager)",
+      "Microsoft Azure (App Service Dev & OSS, Key Vault, Functions, Backup, Azure OpenAI)"
+    ],
+    "Systems Performance & Networking": [
+      "Linux / Ubuntu Server & CPU/Memory OS Tuning",
+      "VPCs, VNets, Private Endpoints, NSGs & Disaster Recovery"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "99.9%",
+    "99%",
+    "observability",
+    "kubernetes",
+    "aks",
+    "pods",
+    "root-cause",
+    "sla",
+    "15 minutes",
+    "terraform",
+    "performance tuning",
+    "high availability",
+    "disaster recovery",
+    "azure monitor",
+    "cloudwatch"
+  ],
+  "ats_keyword_bank": [
+    "Site Reliability Engineering",
+    "SRE",
+    "Platform Engineering",
+    "Kubernetes",
+    "KCNA",
+    "AKS",
+    "EKS",
+    "Docker",
+    "Podman",
+    "Observability",
+    "Azure Monitor",
+    "Application Insights",
+    "AWS CloudWatch",
+    "SLI",
+    "SLO",
+    "SLA",
+    "Root-Cause Analysis",
+    "Terraform",
+    "Bicep",
+    "GitHub Actions",
+    "Azure DevOps",
+    "Python",
+    "Bash",
+    "Linux",
+    "Disaster Recovery",
+    "FinOps"
+  ],
+  "certification_priority": [
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Solutions Architect – Associate",
+    "AWS Certified Developer – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} role at {company}. With 5+ years of production platform and reliability engineering experience across AWS and Microsoft Azure, a B.Sc. in Computer Science from the University of Nigeria, Nsukka, and active KCNA, AWS Solutions Architect – Associate, and AWS Developer – Associate certifications, I specialize in keeping distributed cloud platforms observable, resilient, and fast to evolve.",
+      "At TeKnowledge (October 2021 – July 31, 2026), I managed enterprise Azure infrastructure sustaining 99.9% platform uptime and achieved a 99% first-day resolution rate on L3 escalations through structured root-cause analysis across Linux/OSS, containers, and networking. To eliminate repetitive toil, I built reusable IaC templates and Python, Bash, and PowerShell automation that cut multi-environment provisioning from hours to under 15 minutes, while implementing full-stack telemetry across Azure Monitor, Application Insights, and AWS CloudWatch.",
+      "Currently at GVOC, I operate hybrid AWS and Azure infrastructure with Kubernetes (AKS) pods and nodes, Azure Container Registry (ACR), Azure OpenAI, Azure AI Foundry, and Databricks supporting a Growth Intelligence AI prediction platform (>60% prediction success rate), combining OS performance tuning, FinOps cost optimization, and AI-assisted observability. In my independent GitHub portfolio, the sre-assessment repository demonstrates OpenTelemetry and Elastic Stack distributed tracing for Online Boutique microservices on AKS, alongside NovaPay for serverless DevSecOps reliability with Prometheus and DynamoDB PITR.",
+      "I approach platform engineering with a bias toward clear SLOs, self-service IaC, and durable operational runbooks. I would welcome the opportunity to discuss how I can elevate platform reliability and developer velocity for {company} as a {target_role}."
+    ]
+  }
+}

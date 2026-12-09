@@ -1,0 +1,116 @@
+{
+  "template_id": "master_cv",
+  "display_name": "Master CV — Cloud, DevSecOps & AI Platform Engineer",
+  "role_lens": "devops",
+  "target_titles": [
+    "Master CV",
+    "Cloud, DevSecOps & AI Platform Engineer",
+    "Senior Cloud & Platform Engineer"
+  ],
+  "headline": "Cloud, DevSecOps & AI Platform Engineer | AWS, Microsoft Azure, Kubernetes (KCNA) & Infrastructure as Code",
+  "summary": "Cloud, DevSecOps, and AI Platform Engineer with 5+ years of production experience building, securing, and operating scalable infrastructure across AWS and Microsoft Azure. Proven track record architecting Azure OpenAI and Kubernetes (AKS) workloads (>60% AI prediction success rate), sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 incidents on the first day, and cutting multi-environment IaC provisioning from hours to under 15 minutes with Terraform and ARM/Bicep.",
+  "skill_category_order": [
+    "Cloud Platforms",
+    "Containers & Kubernetes",
+    "CI/CD & Infrastructure as Code",
+    "AI Platform & MLOps",
+    "Linux, Windows & Hybrid Networking",
+    "Observability, SRE & DevSecOps"
+  ],
+  "pruned_skills": {
+    "Cloud Platforms": [
+      "AWS (EC2, VPC, S3, Lambda, IAM, CloudWatch, EKS, ECS, Systems Manager)",
+      "Microsoft Azure (AKS, App Service Dev & OSS, VNets, VPN Gateway, Key Vault, Functions, Monitor, ACA, ACR)"
+    ],
+    "Containers & Kubernetes": [
+      "Kubernetes (KCNA Certified, AKS, EKS)",
+      "Docker & Podman",
+      "Microservices & REST APIs"
+    ],
+    "CI/CD & Infrastructure as Code": [
+      "Terraform",
+      "ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "Python, Bash, PowerShell, YAML, Git"
+    ],
+    "AI Platform & MLOps": [
+      "Azure OpenAI (AKS)",
+      "Azure AI Foundry & Databricks",
+      "GitHub Copilot Enterprise",
+      "Microsoft Copilot in DfM"
+    ],
+    "Linux, Windows & Hybrid Networking": [
+      "Linux / Ubuntu Server & Windows Server",
+      "VPCs, VNets, Private Endpoints, NSGs & Route Tables",
+      "OS Performance Tuning & Patching"
+    ],
+    "Observability, SRE & DevSecOps": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "SLI/SLO/SLA Reliability",
+      "Zero-Trust IAM, Azure Key Vault, CVSS Checks & Disaster Recovery"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "azure openai",
+    "kubernetes",
+    "aks",
+    "terraform",
+    "bicep",
+    "github actions",
+    "99.9%",
+    "99%",
+    "15 minutes",
+    "observability",
+    "key vault",
+    "private endpoints",
+    "finops",
+    "copilot"
+  ],
+  "ats_keyword_bank": [
+    "AWS",
+    "Microsoft Azure",
+    "Kubernetes",
+    "KCNA",
+    "AKS",
+    "EKS",
+    "Docker",
+    "Podman",
+    "Terraform",
+    "ARM Templates",
+    "Bicep",
+    "GitHub Actions",
+    "Azure DevOps",
+    "Azure OpenAI",
+    "Azure AI Foundry",
+    "Databricks",
+    "Python",
+    "Bash",
+    "PowerShell",
+    "Linux",
+    "Azure Monitor",
+    "Application Insights",
+    "AWS CloudWatch",
+    "Zero-Trust",
+    "IAM",
+    "Azure Key Vault",
+    "FinOps"
+  ],
+  "certification_priority": [
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Solutions Architect – Associate",
+    "AWS Certified Developer – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} opportunity at {company}. With 5+ years of production cloud, DevSecOps, and AI platform engineering experience across AWS and Microsoft Azure, backed by a B.Sc. in Computer Science from the University of Nigeria, Nsukka and active KCNA, AWS Solutions Architect – Associate, and AWS Developer – Associate certifications, I build reliable, well-governed cloud systems ready for scale.",
+      "At GVOC, I architected and deployed Azure OpenAI, Azure AI Foundry, and Databricks alongside containerized workloads on Azure Kubernetes Service (AKS) and Azure Container Registry (ACR), powering a Growth Intelligence AI prediction platform that achieved a >60% prediction success rate. Across the delivery lifecycle, I leveraged GitHub Copilot Enterprise, Terraform, ARM/Bicep, GitHub Actions, and Azure DevOps to standardize secure compute, networking, IAM, and observability controls.",
+      "Previously at TeKnowledge (October 2021 – July 31, 2026), I managed enterprise Azure infrastructure sustaining 99.9% platform uptime, resolved 99% of L3 escalations on the first day across Linux/OSS and container stacks, and reduced multi-environment provisioning from hours to under 15 minutes using reusable Infrastructure as Code and Python, Bash, and PowerShell automation. Beyond employer engagements, I maintain open engineering repositories including NovaPay (AWS SAM, Lambda, API Gateway, DynamoDB PITR, GitHub OIDC, rootless Docker, STRIDE, and Prometheus) and sre-assessment (OpenTelemetry and Elastic Stack observability on AKS).",
+      "I focus on combining high availability, security governance, and clear operational documentation so teams can ship confidently from day one. I would welcome the opportunity to discuss how this multi-cloud engineering track record can support {company} in the {target_role} role."
+    ]
+  }
+}

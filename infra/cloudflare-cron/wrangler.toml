@@ -1,0 +1,22 @@
+# Cloudflare Workers Cron Trigger — Guaranteed JIT 08:00 AM WAT Dispatch (G6)
+# Bypasses GitHub Actions on:schedule queue jitter (8-13+ hrs) by calling workflow_dispatch
+# at 07:48 AM WAT (06:48 UTC) and an idempotent safety retry at 07:55 AM WAT (06:55 UTC).
+
+name = "career-platform-jit-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# 06:48 UTC = 07:48 AM WAT (primary JIT trigger — mail arrives ~07:50-07:54 AM WAT)
+# 06:55 UTC = 07:55 AM WAT (idempotent retry — skips in <10s via WAT-date guard if primary succeeded)
+crons = ["48 6 * * *", "55 6 * * *"]
+
+[vars]
+GITHUB_OWNER = "Nice-Major"
+GITHUB_REPO = "Nice-Major"
+WORKFLOW_FILE = "daily_dispatch.yml"
+GIT_REF = "main"
+
+# Encrypted secrets (NEVER commit plaintext tokens — set via `wrangler secret put`):
+#   wrangler secret put GITHUB_PAT
+#   wrangler secret put ALERT_WEBHOOK_URL   # optional failure notification webhook

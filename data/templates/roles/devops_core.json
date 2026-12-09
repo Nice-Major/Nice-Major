@@ -1,0 +1,116 @@
+{
+  "template_id": "devops_core",
+  "display_name": "DevOps, CI/CD & Infrastructure as Code Engineer",
+  "role_lens": "devops",
+  "target_titles": [
+    "DevOps Engineer",
+    "Senior DevOps Engineer",
+    "Azure/AWS DevOps Engineer",
+    "AWS DevOps Engineer",
+    "Azure DevOps Engineer",
+    "Multi-Cloud DevOps Engineer"
+  ],
+  "headline": "DevOps Engineer | AWS & Microsoft Azure, Terraform IaC, Kubernetes (KCNA) & Automated CI/CD Pipelines",
+  "summary": "DevOps Engineer with 5+ years of production experience automating multi-cloud infrastructure and release pipelines across AWS and Microsoft Azure. Proven track record reducing multi-environment provisioning from hours to under 15 minutes with Terraform and ARM/Bicep, sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 incidents on the first day, and operating containerized Kubernetes (AKS) and Azure OpenAI workloads (>60% prediction success rate).",
+  "skill_category_order": [
+    "CI/CD & Infrastructure as Code",
+    "Containers & Kubernetes",
+    "Cloud Platforms (AWS & Azure)",
+    "Scripting & Automation",
+    "Observability & Reliability",
+    "Security & Hybrid Networking"
+  ],
+  "pruned_skills": {
+    "CI/CD & Infrastructure as Code": [
+      "Terraform",
+      "ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "Jenkins / TeamCity / Ansible-Compatible Automation"
+    ],
+    "Containers & Kubernetes": [
+      "Kubernetes (KCNA Certified, AKS, EKS)",
+      "Docker & Podman",
+      "AWS ECS, Azure Container Apps (ACA) & ACR"
+    ],
+    "Cloud Platforms (AWS & Azure)": [
+      "AWS (EC2, VPC, S3, Lambda, IAM, CloudWatch, Systems Manager)",
+      "Microsoft Azure (App Service Dev & OSS, VMs, VNets, Key Vault, Functions, Monitor)"
+    ],
+    "Scripting & Automation": [
+      "Bash, Python, PowerShell, YAML, Git",
+      "GitHub Copilot Enterprise",
+      "REST API Workflow Automation (ClickUp)"
+    ],
+    "Observability & Reliability": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "Prometheus/Grafana/Loki-Compatible Telemetry",
+      "SLI/SLO/SLA Compliance (99.9% Uptime)"
+    ],
+    "Security & Hybrid Networking": [
+      "IAM Access Controls, Zero-Trust & Azure Key Vault",
+      "VPCs, VNets, Private Endpoints, NSGs & Disaster Recovery"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "ci/cd",
+    "terraform",
+    "bicep",
+    "github actions",
+    "azure devops",
+    "15 minutes",
+    "kubernetes",
+    "aks",
+    "bash",
+    "python",
+    "powershell",
+    "99.9%",
+    "99%",
+    "automation",
+    "clickup"
+  ],
+  "ats_keyword_bank": [
+    "DevOps",
+    "Terraform",
+    "ARM Templates",
+    "Bicep",
+    "GitHub Actions",
+    "Azure DevOps",
+    "CI/CD",
+    "Kubernetes",
+    "KCNA",
+    "AKS",
+    "EKS",
+    "Docker",
+    "Podman",
+    "AWS",
+    "Microsoft Azure",
+    "Python",
+    "Bash",
+    "PowerShell",
+    "YAML",
+    "Git",
+    "Azure Monitor",
+    "AWS CloudWatch",
+    "IAM",
+    "Azure Key Vault",
+    "Linux"
+  ],
+  "certification_priority": [
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Developer – Associate",
+    "AWS Certified Solutions Architect – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am writing to apply for the {target_role} position at {company}. With 5+ years of hands-on DevOps and multi-cloud engineering experience across AWS and Microsoft Azure, a B.Sc. in Computer Science from the University of Nigeria, Nsukka, and active KCNA, AWS Developer – Associate, and AWS Solutions Architect – Associate certifications, I specialize in turning manual operations into repeatable, auditable delivery pipelines.",
+      "At TeKnowledge (October 2021 – July 31, 2026), I built CI/CD pipelines, reusable Infrastructure as Code modules, and Bash, Python, and PowerShell automation that cut multi-environment provisioning and deployment from hours to under 15 minutes. Across those enterprise Azure environments, I sustained 99.9% platform uptime and resolved 99% of L3 incidents on the first day across Linux/OSS, containers, and cloud networking.",
+      "Currently at GVOC, I design and maintain GitHub Actions, Azure DevOps, Terraform, and ARM/Bicep workflows across AWS and Azure—supported by GitHub Copilot Enterprise—while running Kubernetes (AKS), Azure Container Registry (ACR), Azure OpenAI, Azure AI Foundry, and Databricks workloads powering a Growth Intelligence platform achieving a >60% prediction success rate. In parallel, my independent GitHub proof repositories—NovaPay (AWS SAM, Lambda, DynamoDB PITR, GitHub OIDC, rootless Docker, and automated DevSecOps CI/CD gates) and sre-assessment (OpenTelemetry and Elastic Stack on AKS)—demonstrate end-to-end delivery automation.",
+      "I take pride in building clean IaC, actionable observability, and thorough runbooks that keep deployments predictable and teams unblocked. I would welcome the chance to discuss how I can help accelerate infrastructure reliability and release velocity for {company} as a {target_role}."
+    ]
+  }
+}

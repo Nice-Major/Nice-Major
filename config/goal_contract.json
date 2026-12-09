@@ -56,12 +56,14 @@
     {
       "id": "G3",
       "title": "Researched Role Base Templates & Grounded Tailoring",
-      "status": "partial",
+      "status": "implemented",
       "owner_modules": [
         "tailoring/llm_tailor.py",
         "data/templates/roles/",
+        "tailoring/role_templates.py",
         "tailoring/cv_tailor.py",
-        "tailoring/letter_tailor.py"
+        "tailoring/letter_tailor.py",
+        "tailoring/pdf_renderer.py"
       ],
       "invariants": [
         "zero_credly_or_youracclaim_links",
@@ -77,7 +79,7 @@
     {
       "id": "G4",
       "title": "Prior-Art Integration & Cross-Platform Cleanup",
-      "status": "partial",
+      "status": "implemented",
       "owner_modules": [
         "data/profile-data.json",
         "docs/PLATFORM_CLEANUP_RUNBOOK.md"
@@ -94,7 +96,7 @@
     {
       "id": "G5",
       "title": "Executive Portfolio & Clean Downloadable Master CV",
-      "status": "pending",
+      "status": "implemented",
       "owner_modules": [
         "index.html",
         "scripts/build_portfolio_cvs.py",
@@ -113,7 +115,7 @@
     {
       "id": "G6",
       "title": "Guaranteed Just-In-Time 08:00 AM WAT Mail Arrival",
-      "status": "pending",
+      "status": "implemented",
       "owner_modules": [
         "infra/cloudflare-cron/",
         "scheduler/daily_dispatch.py",
@@ -132,7 +134,7 @@
     {
       "id": "G7",
       "title": "Administrator Clarity & Operational Craft",
-      "status": "partial",
+      "status": "implemented",
       "owner_modules": [
         "scheduler/control_loop.py",
         "cli/main.py"
@@ -153,7 +155,8 @@
       "owner_modules": [
         "data/fellowship-sources.json",
         "discovery/fellowships.py",
-        "data/templates/roles/ai_fellow.json"
+        "data/templates/roles/ai_fellow.json",
+        "dispatch/digest.py"
       ],
       "invariants": [
         "nigeria_africa_global_eligibility_gate",

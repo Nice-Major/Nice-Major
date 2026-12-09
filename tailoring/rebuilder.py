@@ -42,38 +42,38 @@ CV_HTML_TEMPLATE = """<!DOCTYPE html>
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #1E293B;
       background: #FFFFFF;
-      line-height: 1.48;
-      font-size: 13.2px;
+      line-height: 1.42;
+      font-size: 9.8pt;
     }}
     .cv-container {{
       max-width: 820px;
       margin: 0 auto;
       background: #FFFFFF;
-      padding: 32px 42px;
+      padding: 24px 32px;
     }}
     header {{
       border-bottom: 2px solid #0F52BA;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }}
     h1 {{
-      margin: 0 0 4px 0;
-      font-size: 25px;
+      margin: 0 0 3px 0;
+      font-size: 17.5pt;
       font-weight: 800;
       color: #0F172A;
-      letter-spacing: -0.3px;
+      letter-spacing: -0.25px;
     }}
     .role-headline {{
-      font-size: 14.5px;
+      font-size: 10pt;
       font-weight: 700;
       color: #0F52BA;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }}
     .contact-strip {{
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
+      gap: 6px;
+      font-size: 8.8pt;
       color: #475569;
     }}
     .contact-strip a {{
@@ -82,44 +82,47 @@ CV_HTML_TEMPLATE = """<!DOCTYPE html>
       font-weight: 500;
     }}
     .mobility-note {{
-      margin-top: 8px;
-      font-size: 11.5px;
+      margin-top: 6px;
+      font-size: 8.6pt;
       color: #1D4ED8;
       background: #EFF6FF;
-      padding: 6px 10px;
+      padding: 4px 8px;
       border-left: 3px solid #0F52BA;
     }}
     section {{
-      margin-bottom: 15px;
+      margin-bottom: 9px;
     }}
     h2 {{
-      font-size: 13px;
+      font-size: 9.8pt;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       color: #0F172A;
-      border-bottom: 1.5px solid #E2E8F0;
-      padding-bottom: 4px;
-      margin: 14px 0 8px 0;
+      border-bottom: 1.2px solid #CBD5E1;
+      padding-bottom: 2px;
+      margin: 9px 0 5px 0;
+      break-after: avoid;
+      page-break-after: avoid;
     }}
     p {{
-      margin: 0 0 6px 0;
-      text-align: justify;
+      margin: 0 0 4px 0;
+      text-align: left;
     }}
     ul {{
-      margin: 3px 0 6px 0;
-      padding-left: 18px;
+      margin: 2px 0 5px 0;
+      padding-left: 16px;
     }}
     li {{
-      margin-bottom: 3.5px;
+      margin-bottom: 2.5px;
     }}
     .exp-item {{
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+      break-inside: avoid;
       page-break-inside: avoid;
     }}
     .exp-header {{
-      font-size: 13px;
-      margin-bottom: 3px;
+      font-size: 9.8pt;
+      margin-bottom: 2px;
     }}
     .exp-role {{
       font-weight: 700;
@@ -130,18 +133,20 @@ CV_HTML_TEMPLATE = """<!DOCTYPE html>
       color: #0F52BA;
     }}
     .exp-dates {{
-      font-size: 12px;
+      display: block;
+      font-size: 8.6pt;
       color: #64748B;
-      float: right;
+      margin-top: 1px;
     }}
     @media print {{
       @page {{
         size: A4;
-        margin: 14mm 14mm 14mm 14mm;
+        margin: 9.5mm 11.5mm;
       }}
       body {{
         background: #FFFFFF;
-        font-size: 12.8px;
+        font-size: 9.8pt;
+        line-height: 1.42;
       }}
       .cv-container {{
         padding: 0;
@@ -149,7 +154,16 @@ CV_HTML_TEMPLATE = """<!DOCTYPE html>
         border: none;
         box-shadow: none;
       }}
+      p, li {{
+        font-size: 9.8pt;
+        line-height: 1.42;
+      }}
+      h2 {{
+        break-after: avoid;
+        page-break-after: avoid;
+      }}
       .exp-item {{
+        break-inside: avoid;
         page-break-inside: avoid;
       }}
     }}
@@ -245,11 +259,12 @@ COVER_LETTER_HTML_TEMPLATE = """<!DOCTYPE html>
     @media print {{
       @page {{
         size: A4;
-        margin: 16mm 16mm 16mm 16mm;
+        margin: 14mm 16mm;
       }}
       body {{
         background: #FFFFFF;
-        font-size: 13px;
+        font-size: 10pt;
+        line-height: 1.45;
       }}
       .letter-container {{
         padding: 0;
@@ -392,10 +407,10 @@ def markdown_to_cv_html(md_text: str, doc_title: str = "Curriculum Vitae") -> st
             elif " - " in raw_title:
                 role_part, comp_part = [p.strip() for p in raw_title.split(" - ", 1)]
 
-            # Look ahead for dates line (e.g. Remote, UK | Dec 2025 - Present)
+            # Look ahead for dates line (e.g. *Remote, UK | Dec 2025 – Present*)
             date_line = ""
             if i + 1 < len(lines) and not lines[i + 1].startswith("-") and not lines[i + 1].startswith("#"):
-                date_line = lines[i + 1].strip()
+                date_line = lines[i + 1].strip().strip("*").strip()
                 i += 1
 
             html_parts.append(f"""<article class="exp-item">

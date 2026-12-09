@@ -1,0 +1,110 @@
+{
+  "template_id": "cloud_architect",
+  "display_name": "Multi-Cloud Solutions Architect (AWS & Azure)",
+  "role_lens": "architect",
+  "target_titles": [
+    "Cloud Solutions Architect",
+    "Cloud Architect",
+    "Multi-Cloud Platform Architect",
+    "Cloud Engineer",
+    "AWS Solutions Architect",
+    "Azure Solutions Architect"
+  ],
+  "headline": "Cloud Solutions Architect | AWS & Microsoft Azure Multi-Cloud Architecture, Kubernetes (KCNA), IaC & FinOps",
+  "summary": "Multi-Cloud Solutions Architect with 5+ years of experience designing secure, scalable, and cost-optimized AWS and Microsoft Azure platforms for enterprise and fintech workloads. Proven track record architecting Kubernetes (AKS) and Azure OpenAI systems (>60% AI prediction success rate), sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 escalations on the first day, and standardizing multi-environment IaC delivery in under 15 minutes with Terraform and ARM/Bicep.",
+  "skill_category_order": [
+    "Multi-Cloud Architecture (AWS & Azure)",
+    "Containers, Microservices & AI Workloads",
+    "Infrastructure as Code & Automation",
+    "Hybrid Networking & Security Design",
+    "Observability, Reliability & FinOps"
+  ],
+  "pruned_skills": {
+    "Multi-Cloud Architecture (AWS & Azure)": [
+      "AWS (EC2, VPC, S3, Lambda, IAM, CloudWatch, EKS, ECS, Systems Manager)",
+      "Microsoft Azure (AKS, App Service Dev & OSS, VNets, VPN Gateway, Key Vault, Functions, ACA, ACR)"
+    ],
+    "Containers, Microservices & AI Workloads": [
+      "Kubernetes (KCNA Certified, AKS, EKS)",
+      "Microservices Architecture & REST API Integration",
+      "Azure OpenAI, Azure AI Foundry & Databricks"
+    ],
+    "Infrastructure as Code & Automation": [
+      "Terraform, ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "Python, Bash, PowerShell, Architecture Diagrams & SOPs"
+    ],
+    "Hybrid Networking & Security Design": [
+      "VPCs, VNets, VPN Connectivity, Route Tables, Private Endpoints, Security Groups & NSGs",
+      "Zero-Trust IAM, Defense-in-Depth & Azure Key Vault"
+    ],
+    "Observability, Reliability & FinOps": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "High Availability (99.9% SLA), FinOps Cost Optimization & Disaster Recovery"
+    ]
+  },
+  "bullet_priority_keywords": [
+    "architected",
+    "microservices",
+    "private endpoints",
+    "vpcs",
+    "vnets",
+    "finops",
+    "terraform",
+    "bicep",
+    "kubernetes",
+    "aks",
+    "azure openai",
+    "99.9%",
+    "15 minutes",
+    "architecture diagrams",
+    "disaster recovery",
+    "key vault"
+  ],
+  "ats_keyword_bank": [
+    "Cloud Solutions Architect",
+    "AWS",
+    "Microsoft Azure",
+    "Multi-Cloud",
+    "Kubernetes",
+    "KCNA",
+    "AKS",
+    "EKS",
+    "ECS",
+    "Microservices",
+    "Terraform",
+    "ARM Templates",
+    "Bicep",
+    "VPC",
+    "VNet",
+    "VPN Gateway",
+    "Private Endpoints",
+    "NSGs",
+    "Zero-Trust",
+    "IAM",
+    "Azure Key Vault",
+    "FinOps",
+    "High Availability",
+    "Disaster Recovery",
+    "Azure OpenAI",
+    "Observability"
+  ],
+  "certification_priority": [
+    "AWS Certified Solutions Architect – Associate",
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Developer – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "include_projects": true,
+  "cover_letter_blueprint": {
+    "document_type": "Cover Letter",
+    "paragraphs": [
+      "I am pleased to submit my application for the {target_role} position at {company}. With 5+ years of multi-cloud architecture and engineering experience across AWS and Microsoft Azure, a B.Sc. in Computer Science from the University of Nigeria, Nsukka, and active AWS Solutions Architect – Associate, KCNA, and AWS Developer – Associate certifications, I design cloud foundations that balance resilience, security governance, and FinOps cost discipline.",
+      "At GVOC, I architected and deployed containerized microservices on Kubernetes (AKS) and Azure Container Registry (ACR) alongside Azure OpenAI, Azure AI Foundry, and Databricks—powering a Growth Intelligence AI prediction platform achieving a >60% prediction success rate. Across both AWS and Azure estates, I engineered resilient network topologies spanning VPCs, VNets, VPN connectivity, route tables, private endpoints, NSGs, and Azure Key Vault while driving FinOps optimization and reusable Terraform and ARM/Bicep infrastructure blueprints.",
+      "Previously at TeKnowledge (October 2021 – July 31, 2026), I designed and managed enterprise Azure environments sustaining 99.9% uptime, resolved 99% of L3 architectural and platform escalations on the first day, and compressed multi-environment provisioning from hours to under 15 minutes through IaC templates and automation. In addition, my independent proof repositories—NovaPay (serverless AWS SAM, Lambda, API Gateway, DynamoDB PITR, Secrets Manager, GitHub OIDC, STRIDE, and Prometheus) and sre-assessment (Online Boutique microservices with OpenTelemetry and Elastic Stack on AKS)—demonstrate end-to-end architectural rigor in public code.",
+      "I focus on translating business goals into clear architecture diagrams, maintainable IaC, and secure multi-cloud landing zones teams can operate cleanly. I would welcome the opportunity to discuss how I can support {company}'s cloud architecture roadmap as a {target_role}."
+    ]
+  }
+}

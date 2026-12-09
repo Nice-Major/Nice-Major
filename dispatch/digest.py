@@ -39,9 +39,14 @@ SOURCE_CREDITS = {
     "jobicy": ("Jobicy", "https://jobicy.com/"),
     "remotive": ("Remotive", "https://remotive.com/"),
     "arbeitnow": ("Arbeitnow", "https://www.arbeitnow.com/"),
+    "himalayas": ("Himalayas", "https://himalayas.app/"),
+    "workingnomads": ("Working Nomads", "https://www.workingnomads.com/"),
     "greenhouse": ("Greenhouse", "https://www.greenhouse.com/"),
     "lever": ("Lever", "https://www.lever.co/"),
     "ashby": ("Ashby", "https://www.ashbyhq.com/"),
+    "smartrecruiters": ("SmartRecruiters", "https://www.smartrecruiters.com/"),
+    "workable": ("Workable", "https://www.workable.com/"),
+    "personio": ("Personio", "https://www.personio.com/"),
 }
 
 
@@ -126,6 +131,146 @@ def _score_and_sort_opportunities(
     return scored
 
 
+def _extract_fellowship_field(item: Any, field_name: str, default: Any = "") -> Any:
+    """Extracts a property from a FellowshipOpportunity dataclass or dictionary."""
+    if isinstance(item, dict):
+        val = item.get(field_name, default)
+    else:
+        val = getattr(item, field_name, default)
+    return default if val is None else val
+
+
+def _render_fellowships_html_section(fellowships: Optional[List[Any]]) -> List[str]:
+    """Renders the dedicated top AI Fellowships & Public-Interest Grants HTML block (inline CSS only)."""
+    items = [f for f in (fellowships or []) if f is not None]
+    if not items:
+        return []
+
+    st_wrap = "background-color: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 6px; padding: 18px 20px; margin-bottom: 26px;"
+    st_heading = "font-size: 17px; font-weight: 700; color: #0c4a6e; margin: 0 0 6px 0;"
+    st_sub = "font-size: 12px; color: #0369a1; margin: 0 0 14px 0;"
+    st_card = "background-color: #ffffff; border: 1px solid #e0f2fe; border-radius: 5px; padding: 12px 14px; margin-bottom: 10px;"
+    st_btn = "display: inline-block; background-color: #0369a1; color: #ffffff; text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 4px; margin-top: 6px;"
+
+    parts: List[str] = [
+        f'      <div style="{st_wrap}" data-section="ai-fellowships">',
+        f'        <h2 style="{st_heading}">AI Fellowships &amp; Public-Interest Grants</h2>',
+        f'        <p style="{st_sub}">Verified Nigeria / Africa / Global-eligible fellowships &amp; upcoming deadline milestones ({len(items)} active).</p>',
+    ]
+
+    for item in items:
+        title = str(_extract_fellowship_field(item, "title", "AI Fellowship"))
+        org = str(_extract_fellowship_field(item, "organization", "Foundation"))
+        location = str(_extract_fellowship_field(item, "location", "Global Remote / Africa"))
+        deadline = str(_extract_fellowship_field(item, "deadline", "") or "")
+        deadline_detail = str(_extract_fellowship_field(item, "deadline_detail", "") or "")
+        days_rem = item.get("days_remaining") if isinstance(item, dict) else getattr(item, "days_remaining", None)
+        milestone = str(_extract_fellowship_field(item, "alert_milestone", "") or "")
+        elig = str(_extract_fellowship_field(item, "eligibility_reason", "") or "")
+        summary = str(_extract_fellowship_field(item, "summary", "") or "")
+        apply_url = str(_extract_fellowship_field(item, "apply_url", "") or _extract_fellowship_field(item, "url", "#"))
+        cv_att = str(_extract_fellowship_field(item, "attached_cv_filename", "") or "")
+        sop_att = str(_extract_fellowship_field(item, "attached_sop_filename", "") or "")
+
+        if days_rem is not None:
+            if int(days_rem) <= 7:
+                badge_bg, badge_fg = "#fee2e2", "#991b1b"
+                due_label = f"URGENT: {days_rem}d left ({deadline or deadline_detail})"
+            elif int(days_rem) <= 14:
+                badge_bg, badge_fg = "#fef3c7", "#92400e"
+                due_label = f"Due in {days_rem}d ({deadline or deadline_detail})"
+            elif int(days_rem) <= 30:
+                badge_bg, badge_fg = "#e0f2fe", "#075985"
+                due_label = f"Due in {days_rem}d ({deadline or deadline_detail})"
+            else:
+                badge_bg, badge_fg = "#f1f5f9", "#334155"
+                due_label = f"{days_rem}d left ({deadline or deadline_detail})"
+        else:
+            badge_bg, badge_fg = "#f1f5f9", "#334155"
+            due_label = deadline_detail or deadline or "Rolling / Monitor Portal"
+
+        milestone_html = ""
+        if milestone:
+            milestone_html = (
+                f' <span style="display: inline-block; background-color: #0284c7; color: #ffffff; '
+                f'font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; text-transform: uppercase;">'
+                f'{html.escape(milestone)} alert</span>'
+            )
+
+        parts.append(f'        <div style="{st_card}">')
+        parts.append(
+            f'          <div style="margin-bottom: 4px;">'
+            f'<strong style="font-size: 14px; color: #0f172a;">{html.escape(title)}</strong>'
+            f' &mdash; <span style="font-size: 13px; color: #475569;">{html.escape(org)}</span>'
+            f'</div>'
+        )
+        parts.append(
+            f'          <div style="margin-bottom: 6px; font-size: 12px;">'
+            f'<span style="display: inline-block; background-color: {badge_bg}; color: {badge_fg}; '
+            f'font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-right: 6px;">{html.escape(due_label)}</span>'
+            f'{milestone_html}'
+            f' <span style="color: #64748b;">&bull; {html.escape(location)}</span>'
+            f'</div>'
+        )
+        if elig:
+            parts.append(f'          <div style="font-size: 12px; color: #166534; margin-bottom: 4px;">{html.escape(elig)}</div>')
+        if summary:
+            short_summary = summary if len(summary) <= 240 else summary[:237].rstrip() + "..."
+            parts.append(f'          <div style="font-size: 12px; color: #334155; margin-bottom: 6px;">{html.escape(short_summary)}</div>')
+        if cv_att or sop_att:
+            parts.append(
+                '          <div style="background-color: #eff6ff; border-left: 3px solid #0284c7; '
+                'padding: 6px 10px; margin-bottom: 6px; font-size: 11px; color: #1e3a8a;">'
+                f'<strong>Auto-Attached Fellowship Packet:</strong> <code>{html.escape(cv_att)}</code>'
+                + (f' &amp; <code>{html.escape(sop_att)}</code>' if sop_att else "")
+                + '</div>'
+            )
+        parts.append(f'          <div><a href="{html.escape(apply_url)}" style="{st_btn}">Open Fellowship Portal</a></div>')
+        parts.append("        </div>")
+
+    parts.append("      </div>")
+    return parts
+
+
+def _render_fellowships_text_section(fellowships: Optional[List[Any]]) -> List[str]:
+    """Renders the dedicated top AI Fellowships & Public-Interest Grants plain-text block."""
+    items = [f for f in (fellowships or []) if f is not None]
+    if not items:
+        return []
+
+    lines: List[str] = [
+        "=" * 72,
+        f"AI FELLOWSHIPS & PUBLIC-INTEREST GRANTS ({len(items)} Active)",
+        "=" * 72,
+    ]
+    for idx, item in enumerate(items, 1):
+        title = str(_extract_fellowship_field(item, "title", "AI Fellowship"))
+        org = str(_extract_fellowship_field(item, "organization", "Foundation"))
+        location = str(_extract_fellowship_field(item, "location", "Global Remote / Africa"))
+        deadline = str(_extract_fellowship_field(item, "deadline", "") or "")
+        deadline_detail = str(_extract_fellowship_field(item, "deadline_detail", "") or "")
+        days_rem = item.get("days_remaining") if isinstance(item, dict) else getattr(item, "days_remaining", None)
+        milestone = str(_extract_fellowship_field(item, "alert_milestone", "") or "")
+        elig = str(_extract_fellowship_field(item, "eligibility_reason", "") or "")
+        apply_url = str(_extract_fellowship_field(item, "apply_url", "") or _extract_fellowship_field(item, "url", "N/A"))
+        cv_att = str(_extract_fellowship_field(item, "attached_cv_filename", "") or "")
+        sop_att = str(_extract_fellowship_field(item, "attached_sop_filename", "") or "")
+
+        due_str = f"{days_rem}d remaining ({deadline or deadline_detail})" if days_rem is not None else (deadline_detail or deadline or "Rolling / Monitor")
+        milestone_tag = f" [{milestone.upper()} ALERT]" if milestone else ""
+        lines.append(f"F{idx}. {title} | {org}{milestone_tag}")
+        lines.append(f"    Deadline:    {due_str}")
+        lines.append(f"    Location:    {location}")
+        if elig:
+            lines.append(f"    Eligibility: {elig}")
+        if cv_att or sop_att:
+            lines.append(f"    Attached:    {cv_att}" + (f" | {sop_att}" if sop_att else ""))
+        lines.append(f"    Portal URL:  {apply_url}")
+        lines.append("-" * 72)
+    lines.append("")
+    return lines
+
+
 # ============================================================================
 # 2. HTML Digest Formatter
 # ============================================================================
@@ -134,6 +279,7 @@ def format_digest_html(
     opportunities: Optional[List[Any]],
     candidate: Optional[Union[CandidateProfile, Dict[str, Any]]] = None,
     date_str: Optional[str] = None,
+    fellowships: Optional[List[Any]] = None,
 ) -> str:
     """
     Formats verified opportunities into an executive, ATS-aligned HTML daily digest.
@@ -206,6 +352,9 @@ def format_digest_html(
                 f"<span style=\"{st_kpi_desc}\">{html.escape(label)}</span></div>"
             )
         html_parts.append("      </div>")
+
+    # Dedicated Top Section: AI Fellowships & Public-Interest Grants (G8)
+    html_parts.extend(_render_fellowships_html_section(fellowships))
 
     # Empty State vs Opportunities
     if not scored_opps:
@@ -361,6 +510,7 @@ def format_digest_text(
     opportunities: Optional[List[Any]],
     candidate: Optional[Union[CandidateProfile, Dict[str, Any]]] = None,
     date_str: Optional[str] = None,
+    fellowships: Optional[List[Any]] = None,
 ) -> str:
     """
     Formats verified opportunities into an ATS-friendly, clean plain text daily digest.
@@ -391,6 +541,9 @@ def format_digest_text(
             label = " ".join(part.strip() for part in (metric.metric, metric.context) if part.strip())
             lines.append(f"  - {metric.value}: {label}")
         lines.append("")
+
+    # Dedicated Top Section: AI Fellowships & Public-Interest Grants (G8)
+    lines.extend(_render_fellowships_text_section(fellowships))
 
     if not scored_opps:
         lines.append("-" * 72)
@@ -467,6 +620,7 @@ def build_digest_email(
     subject: Optional[str] = None,
     attachments: Optional[List[Tuple[str, Union[bytes, str]]]] = None,
     candidate_profile: Optional[Any] = None,
+    fellowships: Optional[List[Any]] = None,
 ) -> MIMEMultipart:
     """
     Constructs a complete RFC 5322 multi-part MIME email message.
@@ -512,8 +666,8 @@ def build_digest_email(
     from_header = f"{sender_name} <{sender_email}>"
 
     # 4. Generate Body Representations
-    html_body = format_digest_html(opp_list, candidate=profile, date_str=active_date)
-    text_body = format_digest_text(opp_list, candidate=profile, date_str=active_date)
+    html_body = format_digest_html(opp_list, candidate=profile, date_str=active_date, fellowships=fellowships)
+    text_body = format_digest_text(opp_list, candidate=profile, date_str=active_date, fellowships=fellowships)
 
     # 5. Build MIME Hierarchy
     msg = MIMEMultipart("mixed")
