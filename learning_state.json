@@ -1,0 +1,2799 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-09T22:17:37.364340+00:00",
+  "live_runs": [
+    {
+      "date": "2026-12-04",
+      "dry_run": false,
+      "discovery_total": 672,
+      "eligible_count": 66,
+      "verified_count": 54,
+      "scored_count": 1,
+      "emailed_count": 1,
+      "unique_companies_emailed": 1,
+      "tailored_count": 1,
+      "top_score": 98.5,
+      "score_spread": 0.0,
+      "avg_cover_letter_words": 376.0,
+      "missing_skills_today": [],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 28,
+          "empty_200": 2,
+          "failed_404": 10,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1676,
+          "title_matched": 303,
+          "eligible": 18,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.85
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 19,
+          "empty_200": 2,
+          "failed_404": 18,
+          "rate_limited": 0,
+          "errors": 1,
+          "total_jobs_seen": 622,
+          "title_matched": 58,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 74.78
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4934,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 35,
+          "empty_200": 2,
+          "failed_404": 3,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 899,
+          "title_matched": 82,
+          "eligible": 6,
+          "stopped_reason": "completed",
+          "elapsed_sec": 8.74
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 39,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 652,
+          "title_matched": 70,
+          "eligible": 3,
+          "stopped_reason": "completed",
+          "elapsed_sec": 16.26
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 20,
+          "empty_200": 19,
+          "failed_404": 1,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 550,
+          "title_matched": 102,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 20.61
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 27,
+          "empty_200": 2,
+          "failed_404": 11,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 534,
+          "title_matched": 125,
+          "eligible": 11,
+          "stopped_reason": "completed",
+          "elapsed_sec": 13.35
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 2,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 2,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-04T15:22:00.165553+00:00",
+        "wat_timestamp": "2026-12-04 16:22:00 WAT",
+        "wat_date": "2026-12-04",
+        "wat_hhmm": "16:22",
+        "minutes_from_0800_wat": 502,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 53.0,
+        "grade": "F",
+        "prior_7d_avg": null,
+        "trend_delta": 0.0,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 17.0,
+            "max": 25.0,
+            "eligible": 66,
+            "unique_companies": 1
+          },
+          "g2_filtering_ranking": {
+            "score": 19.0,
+            "max": 25.0,
+            "top_score": 98.5,
+            "score_spread": 0.0
+          },
+          "g3_tailoring_quality": {
+            "score": 17.0,
+            "max": 25.0,
+            "tailored": 1,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+502m)",
+            "minutes_from_0800_wat": 502
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +502 minutes after 08:00 AM WAT (2026-12-04 16:22:00 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-05",
+      "dry_run": false,
+      "discovery_total": 628,
+      "eligible_count": 104,
+      "verified_count": 86,
+      "scored_count": 4,
+      "emailed_count": 2,
+      "unique_companies_emailed": 2,
+      "tailored_count": 2,
+      "top_score": 98.11,
+      "score_spread": 4.86,
+      "avg_cover_letter_words": 375.5,
+      "missing_skills_today": [
+        "Google Cloud Platform (GCP)",
+        "Incident Management",
+        "Helm",
+        "Well-Architected"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 56,
+          "scanned": 56,
+          "live_200": 37,
+          "empty_200": 7,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1797,
+          "title_matched": 212,
+          "eligible": 39,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.5
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 42,
+          "scanned": 42,
+          "live_200": 11,
+          "empty_200": 3,
+          "failed_404": 26,
+          "rate_limited": 0,
+          "errors": 2,
+          "total_jobs_seen": 220,
+          "title_matched": 29,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 87.73
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 38,
+          "scanned": 38,
+          "live_200": 31,
+          "empty_200": 4,
+          "failed_404": 3,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 723,
+          "title_matched": 99,
+          "eligible": 26,
+          "stopped_reason": "completed",
+          "elapsed_sec": 8.36
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 24,
+          "scanned": 24,
+          "live_200": 22,
+          "empty_200": 2,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 560,
+          "title_matched": 66,
+          "eligible": 3,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.96
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 35,
+          "scanned": 35,
+          "live_200": 18,
+          "empty_200": 17,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1750,
+          "title_matched": 129,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 17.76
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 45,
+          "scanned": 45,
+          "live_200": 31,
+          "empty_200": 2,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 584,
+          "title_matched": 121,
+          "eligible": 14,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.07
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 4,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 4,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-05T15:57:25.792514+00:00",
+        "wat_timestamp": "2026-12-05 16:57:25 WAT",
+        "wat_date": "2026-12-05",
+        "wat_hhmm": "16:57",
+        "minutes_from_0800_wat": 537,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 65.0,
+        "grade": "D",
+        "prior_7d_avg": 53.0,
+        "trend_delta": 12.0,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 19.0,
+            "max": 25.0,
+            "eligible": 104,
+            "unique_companies": 2
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 98.11,
+            "score_spread": 4.86
+          },
+          "g3_tailoring_quality": {
+            "score": 21.0,
+            "max": 25.0,
+            "tailored": 2,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+537m)",
+            "minutes_from_0800_wat": 537
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +537 minutes after 08:00 AM WAT (2026-12-05 16:57:25 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-06",
+      "dry_run": false,
+      "discovery_total": 703,
+      "eligible_count": 97,
+      "verified_count": 82,
+      "scored_count": 8,
+      "emailed_count": 5,
+      "unique_companies_emailed": 5,
+      "tailored_count": 5,
+      "top_score": 98.11,
+      "score_spread": 7.15,
+      "avg_cover_letter_words": 384.0,
+      "missing_skills_today": [
+        "LLM Fine-Tuning",
+        "GitOps",
+        "Google Cloud Platform (GCP)",
+        "Active Directory",
+        "Entra ID",
+        "Azure Databricks",
+        "Helm"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 57,
+          "scanned": 57,
+          "live_200": 33,
+          "empty_200": 9,
+          "failed_404": 15,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1815,
+          "title_matched": 361,
+          "eligible": 37,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.8
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 37,
+          "scanned": 37,
+          "live_200": 13,
+          "empty_200": 9,
+          "failed_404": 15,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 348,
+          "title_matched": 36,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 58.72
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 48,
+          "scanned": 48,
+          "live_200": 42,
+          "empty_200": 1,
+          "failed_404": 5,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1005,
+          "title_matched": 120,
+          "eligible": 16,
+          "stopped_reason": "completed",
+          "elapsed_sec": 9.15
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 23,
+          "scanned": 23,
+          "live_200": 22,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 561,
+          "title_matched": 72,
+          "eligible": 4,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.77
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 33,
+          "scanned": 33,
+          "live_200": 19,
+          "empty_200": 14,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 822,
+          "title_matched": 61,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 17.19
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 42,
+          "scanned": 42,
+          "live_200": 29,
+          "empty_200": 1,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 495,
+          "title_matched": 119,
+          "eligible": 14,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.38
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 10,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 10,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-06T15:58:41.930934+00:00",
+        "wat_timestamp": "2026-12-06 16:58:41 WAT",
+        "wat_date": "2026-12-06",
+        "wat_hhmm": "16:58",
+        "minutes_from_0800_wat": 539,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 75.0,
+        "grade": "C",
+        "prior_7d_avg": 59.0,
+        "trend_delta": 16.0,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 25.0,
+            "max": 25.0,
+            "eligible": 97,
+            "unique_companies": 5
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 98.11,
+            "score_spread": 7.15
+          },
+          "g3_tailoring_quality": {
+            "score": 25.0,
+            "max": 25.0,
+            "tailored": 5,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+539m)",
+            "minutes_from_0800_wat": 539
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +539 minutes after 08:00 AM WAT (2026-12-06 16:58:41 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "dry_run": false,
+      "discovery_total": 1312,
+      "eligible_count": 210,
+      "verified_count": 193,
+      "scored_count": 4,
+      "emailed_count": 2,
+      "unique_companies_emailed": 2,
+      "tailored_count": 2,
+      "top_score": 99.25,
+      "score_spread": 6.0,
+      "avg_cover_letter_words": 372.0,
+      "missing_skills_today": [
+        "Well-Architected",
+        "Incident Management",
+        "Google Cloud Platform (GCP)"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 57,
+          "scanned": 57,
+          "live_200": 42,
+          "empty_200": 3,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 3136,
+          "title_matched": 991,
+          "eligible": 168,
+          "stopped_reason": "completed",
+          "elapsed_sec": 21.66
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 38,
+          "scanned": 38,
+          "live_200": 16,
+          "empty_200": 4,
+          "failed_404": 17,
+          "rate_limited": 0,
+          "errors": 1,
+          "total_jobs_seen": 548,
+          "title_matched": 76,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 75.03
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 45,
+          "scanned": 45,
+          "live_200": 38,
+          "empty_200": 2,
+          "failed_404": 5,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 945,
+          "title_matched": 121,
+          "eligible": 25,
+          "stopped_reason": "completed",
+          "elapsed_sec": 10.76
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 25,
+          "scanned": 25,
+          "live_200": 24,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1431,
+          "title_matched": 358,
+          "eligible": 5,
+          "stopped_reason": "completed",
+          "elapsed_sec": 22.65
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 33,
+          "scanned": 33,
+          "live_200": 17,
+          "empty_200": 16,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 456,
+          "title_matched": 43,
+          "eligible": 6,
+          "stopped_reason": "completed",
+          "elapsed_sec": 16.58
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 42,
+          "scanned": 42,
+          "live_200": 31,
+          "empty_200": 1,
+          "failed_404": 10,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 497,
+          "title_matched": 124,
+          "eligible": 14,
+          "stopped_reason": "completed",
+          "elapsed_sec": 13.49
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 4,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 4,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-07T20:12:58.580239+00:00",
+        "wat_timestamp": "2026-12-07 21:12:58 WAT",
+        "wat_date": "2026-12-07",
+        "wat_hhmm": "21:12",
+        "minutes_from_0800_wat": 793,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 65.0,
+        "grade": "D",
+        "prior_7d_avg": 64.3,
+        "trend_delta": 0.7,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 19.0,
+            "max": 25.0,
+            "eligible": 210,
+            "unique_companies": 2
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 99.25,
+            "score_spread": 6.0
+          },
+          "g3_tailoring_quality": {
+            "score": 21.0,
+            "max": 25.0,
+            "tailored": 2,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+793m)",
+            "minutes_from_0800_wat": 793
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +793 minutes after 08:00 AM WAT (2026-12-07 21:12:58 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "dry_run": false,
+      "discovery_total": 552,
+      "eligible_count": 62,
+      "verified_count": 48,
+      "scored_count": 4,
+      "emailed_count": 2,
+      "unique_companies_emailed": 2,
+      "tailored_count": 2,
+      "top_score": 99.25,
+      "score_spread": 5.0,
+      "avg_cover_letter_words": 372.0,
+      "missing_skills_today": [
+        "Active Directory",
+        "Azure Databricks",
+        "Entra ID"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 76,
+          "scanned": 76,
+          "live_200": 58,
+          "empty_200": 3,
+          "failed_404": 15,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 2251,
+          "title_matched": 388,
+          "eligible": 40,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.14
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 33,
+          "scanned": 33,
+          "live_200": 11,
+          "empty_200": 3,
+          "failed_404": 19,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 179,
+          "title_matched": 30,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 51.76
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 41,
+          "scanned": 41,
+          "live_200": 33,
+          "empty_200": 1,
+          "failed_404": 7,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 687,
+          "title_matched": 78,
+          "eligible": 16,
+          "stopped_reason": "completed",
+          "elapsed_sec": 6.77
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 24,
+          "scanned": 24,
+          "live_200": 23,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 452,
+          "title_matched": 32,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.28
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 29,
+          "scanned": 29,
+          "live_200": 17,
+          "empty_200": 12,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 836,
+          "title_matched": 53,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.21
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 37,
+          "scanned": 37,
+          "live_200": 18,
+          "empty_200": 1,
+          "failed_404": 18,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 324,
+          "title_matched": 2,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 10.62
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 4,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 4,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-08T19:02:43.341029+00:00",
+        "wat_timestamp": "2026-12-08 20:02:43 WAT",
+        "wat_date": "2026-12-08",
+        "wat_hhmm": "20:02",
+        "minutes_from_0800_wat": 723,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 65.0,
+        "grade": "D",
+        "prior_7d_avg": 64.5,
+        "trend_delta": 0.5,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 19.0,
+            "max": 25.0,
+            "eligible": 62,
+            "unique_companies": 2
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 99.25,
+            "score_spread": 5.0
+          },
+          "g3_tailoring_quality": {
+            "score": 21.0,
+            "max": 25.0,
+            "tailored": 2,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+723m)",
+            "minutes_from_0800_wat": 723
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +723 minutes after 08:00 AM WAT (2026-12-08 20:02:43 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "dry_run": false,
+      "discovery_total": 826,
+      "eligible_count": 160,
+      "verified_count": 129,
+      "scored_count": 33,
+      "emailed_count": 20,
+      "unique_companies_emailed": 20,
+      "tailored_count": 4,
+      "top_score": 91.55,
+      "score_spread": 25.25,
+      "avg_cover_letter_words": 307.2,
+      "missing_skills_today": [
+        "Helm",
+        "Grafana Loki",
+        "Google Cloud Platform (GCP)",
+        "Java",
+        "Cloudflare",
+        "SaltStack",
+        "Golang",
+        "Amazon Redshift",
+        "Apache Kafka",
+        "Checkov",
+        "PCI-DSS",
+        "Snyk",
+        "Okta",
+        "PostgreSQL",
+        "MongoDB",
+        "Datadog",
+        "Ruby",
+        "Incident Management",
+        "Kotlin",
+        "MySQL",
+        "TypeScript",
+        "Zero Trust",
+        "Entra ID",
+        "RBAC",
+        "HAProxy",
+        "Traefik",
+        "Pulumi",
+        "Envoy Proxy",
+        "NGINX",
+        "WAF",
+        "Statistical Modeling",
+        "Scala",
+        "Azure Databricks",
+        "MLflow",
+        "VMware",
+        ".NET",
+        "HashiCorp Vault",
+        "JavaScript",
+        "Packet Analysis (Wireshark/tcpdump)",
+        "Kibana",
+        "Sentry",
+        "Zabbix",
+        "SQL",
+        "gRPC",
+        "AWS CloudFormation",
+        "Scikit-learn",
+        "LLM Fine-Tuning",
+        "ClickHouse",
+        "TensorFlow",
+        "AWS SageMaker",
+        "Pinecone",
+        "pgvector",
+        "AWS CDK",
+        "PyTorch",
+        "Snowflake",
+        "Apache Airflow",
+        "SOC 2",
+        "GDPR",
+        "dbt",
+        "LangChain",
+        "C++"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 75,
+          "scanned": 75,
+          "live_200": 50,
+          "empty_200": 6,
+          "failed_404": 19,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 3241,
+          "title_matched": 736,
+          "eligible": 132,
+          "stopped_reason": "completed",
+          "elapsed_sec": 22.02
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4814,
+          "catalog_sync_added": 0,
+          "planned": 32,
+          "scanned": 32,
+          "live_200": 12,
+          "empty_200": 2,
+          "failed_404": 18,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 391,
+          "title_matched": 9,
+          "eligible": 5,
+          "stopped_reason": "completed",
+          "elapsed_sec": 51.87
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 45,
+          "scanned": 45,
+          "live_200": 40,
+          "empty_200": 2,
+          "failed_404": 3,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 819,
+          "title_matched": 82,
+          "eligible": 10,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.65
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11875,
+          "catalog_sync_added": 0,
+          "planned": 23,
+          "scanned": 23,
+          "live_200": 21,
+          "empty_200": 2,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 647,
+          "title_matched": 72,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 13.52
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4755,
+          "catalog_sync_added": 0,
+          "planned": 28,
+          "scanned": 28,
+          "live_200": 11,
+          "empty_200": 16,
+          "failed_404": 1,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 223,
+          "title_matched": 8,
+          "eligible": 1,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.38
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6438,
+          "catalog_sync_added": 0,
+          "planned": 37,
+          "scanned": 37,
+          "live_200": 24,
+          "empty_200": 2,
+          "failed_404": 11,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 564,
+          "title_matched": 19,
+          "eligible": 12,
+          "stopped_reason": "completed",
+          "elapsed_sec": 15.33
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 8,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 8,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-09T22:17:37.364007+00:00",
+        "wat_timestamp": "2026-12-09 23:17:37 WAT",
+        "wat_date": "2026-12-09",
+        "wat_hhmm": "23:17",
+        "minutes_from_0800_wat": 918,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 70.0,
+        "grade": "C",
+        "is_dry_run": false,
+        "prior_7d_avg": 64.6,
+        "trend_delta": 5.4,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 25.0,
+            "max": 25.0,
+            "eligible": 160,
+            "unique_companies": 20
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 91.55,
+            "score_spread": 25.25
+          },
+          "g3_tailoring_quality": {
+            "score": 20.0,
+            "max": 25.0,
+            "tailored": 4,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+918m)",
+            "minutes_from_0800_wat": 918
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +918 minutes after 08:00 AM WAT (2026-12-09 23:17:37 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    }
+  ],
+  "dry_runs": [],
+  "runs": [
+    {
+      "date": "2026-12-04",
+      "dry_run": false,
+      "discovery_total": 672,
+      "eligible_count": 66,
+      "verified_count": 54,
+      "scored_count": 1,
+      "emailed_count": 1,
+      "unique_companies_emailed": 1,
+      "tailored_count": 1,
+      "top_score": 98.5,
+      "score_spread": 0.0,
+      "avg_cover_letter_words": 376.0,
+      "missing_skills_today": [],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 28,
+          "empty_200": 2,
+          "failed_404": 10,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1676,
+          "title_matched": 303,
+          "eligible": 18,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.85
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 19,
+          "empty_200": 2,
+          "failed_404": 18,
+          "rate_limited": 0,
+          "errors": 1,
+          "total_jobs_seen": 622,
+          "title_matched": 58,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 74.78
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4934,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 35,
+          "empty_200": 2,
+          "failed_404": 3,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 899,
+          "title_matched": 82,
+          "eligible": 6,
+          "stopped_reason": "completed",
+          "elapsed_sec": 8.74
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 39,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 652,
+          "title_matched": 70,
+          "eligible": 3,
+          "stopped_reason": "completed",
+          "elapsed_sec": 16.26
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 20,
+          "empty_200": 19,
+          "failed_404": 1,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 550,
+          "title_matched": 102,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 20.61
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 40,
+          "scanned": 40,
+          "live_200": 27,
+          "empty_200": 2,
+          "failed_404": 11,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 534,
+          "title_matched": 125,
+          "eligible": 11,
+          "stopped_reason": "completed",
+          "elapsed_sec": 13.35
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 2,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 2,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-04T15:22:00.165553+00:00",
+        "wat_timestamp": "2026-12-04 16:22:00 WAT",
+        "wat_date": "2026-12-04",
+        "wat_hhmm": "16:22",
+        "minutes_from_0800_wat": 502,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 53.0,
+        "grade": "F",
+        "prior_7d_avg": null,
+        "trend_delta": 0.0,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 17.0,
+            "max": 25.0,
+            "eligible": 66,
+            "unique_companies": 1
+          },
+          "g2_filtering_ranking": {
+            "score": 19.0,
+            "max": 25.0,
+            "top_score": 98.5,
+            "score_spread": 0.0
+          },
+          "g3_tailoring_quality": {
+            "score": 17.0,
+            "max": 25.0,
+            "tailored": 1,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+502m)",
+            "minutes_from_0800_wat": 502
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +502 minutes after 08:00 AM WAT (2026-12-04 16:22:00 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-05",
+      "dry_run": false,
+      "discovery_total": 628,
+      "eligible_count": 104,
+      "verified_count": 86,
+      "scored_count": 4,
+      "emailed_count": 2,
+      "unique_companies_emailed": 2,
+      "tailored_count": 2,
+      "top_score": 98.11,
+      "score_spread": 4.86,
+      "avg_cover_letter_words": 375.5,
+      "missing_skills_today": [
+        "Google Cloud Platform (GCP)",
+        "Incident Management",
+        "Helm",
+        "Well-Architected"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 56,
+          "scanned": 56,
+          "live_200": 37,
+          "empty_200": 7,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1797,
+          "title_matched": 212,
+          "eligible": 39,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.5
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 42,
+          "scanned": 42,
+          "live_200": 11,
+          "empty_200": 3,
+          "failed_404": 26,
+          "rate_limited": 0,
+          "errors": 2,
+          "total_jobs_seen": 220,
+          "title_matched": 29,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 87.73
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 38,
+          "scanned": 38,
+          "live_200": 31,
+          "empty_200": 4,
+          "failed_404": 3,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 723,
+          "title_matched": 99,
+          "eligible": 26,
+          "stopped_reason": "completed",
+          "elapsed_sec": 8.36
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 24,
+          "scanned": 24,
+          "live_200": 22,
+          "empty_200": 2,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 560,
+          "title_matched": 66,
+          "eligible": 3,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.96
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 35,
+          "scanned": 35,
+          "live_200": 18,
+          "empty_200": 17,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1750,
+          "title_matched": 129,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 17.76
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 45,
+          "scanned": 45,
+          "live_200": 31,
+          "empty_200": 2,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 584,
+          "title_matched": 121,
+          "eligible": 14,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.07
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 4,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 4,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-05T15:57:25.792514+00:00",
+        "wat_timestamp": "2026-12-05 16:57:25 WAT",
+        "wat_date": "2026-12-05",
+        "wat_hhmm": "16:57",
+        "minutes_from_0800_wat": 537,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 65.0,
+        "grade": "D",
+        "prior_7d_avg": 53.0,
+        "trend_delta": 12.0,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 19.0,
+            "max": 25.0,
+            "eligible": 104,
+            "unique_companies": 2
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 98.11,
+            "score_spread": 4.86
+          },
+          "g3_tailoring_quality": {
+            "score": 21.0,
+            "max": 25.0,
+            "tailored": 2,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+537m)",
+            "minutes_from_0800_wat": 537
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +537 minutes after 08:00 AM WAT (2026-12-05 16:57:25 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-06",
+      "dry_run": false,
+      "discovery_total": 703,
+      "eligible_count": 97,
+      "verified_count": 82,
+      "scored_count": 8,
+      "emailed_count": 5,
+      "unique_companies_emailed": 5,
+      "tailored_count": 5,
+      "top_score": 98.11,
+      "score_spread": 7.15,
+      "avg_cover_letter_words": 384.0,
+      "missing_skills_today": [
+        "LLM Fine-Tuning",
+        "GitOps",
+        "Google Cloud Platform (GCP)",
+        "Active Directory",
+        "Entra ID",
+        "Azure Databricks",
+        "Helm"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 57,
+          "scanned": 57,
+          "live_200": 33,
+          "empty_200": 9,
+          "failed_404": 15,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1815,
+          "title_matched": 361,
+          "eligible": 37,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.8
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 37,
+          "scanned": 37,
+          "live_200": 13,
+          "empty_200": 9,
+          "failed_404": 15,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 348,
+          "title_matched": 36,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 58.72
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 48,
+          "scanned": 48,
+          "live_200": 42,
+          "empty_200": 1,
+          "failed_404": 5,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1005,
+          "title_matched": 120,
+          "eligible": 16,
+          "stopped_reason": "completed",
+          "elapsed_sec": 9.15
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 23,
+          "scanned": 23,
+          "live_200": 22,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 561,
+          "title_matched": 72,
+          "eligible": 4,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.77
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 33,
+          "scanned": 33,
+          "live_200": 19,
+          "empty_200": 14,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 822,
+          "title_matched": 61,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 17.19
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 42,
+          "scanned": 42,
+          "live_200": 29,
+          "empty_200": 1,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 495,
+          "title_matched": 119,
+          "eligible": 14,
+          "stopped_reason": "completed",
+          "elapsed_sec": 11.38
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 10,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 10,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-06T15:58:41.930934+00:00",
+        "wat_timestamp": "2026-12-06 16:58:41 WAT",
+        "wat_date": "2026-12-06",
+        "wat_hhmm": "16:58",
+        "minutes_from_0800_wat": 539,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 75.0,
+        "grade": "C",
+        "prior_7d_avg": 59.0,
+        "trend_delta": 16.0,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 25.0,
+            "max": 25.0,
+            "eligible": 97,
+            "unique_companies": 5
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 98.11,
+            "score_spread": 7.15
+          },
+          "g3_tailoring_quality": {
+            "score": 25.0,
+            "max": 25.0,
+            "tailored": 5,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+539m)",
+            "minutes_from_0800_wat": 539
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +539 minutes after 08:00 AM WAT (2026-12-06 16:58:41 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "dry_run": false,
+      "discovery_total": 1312,
+      "eligible_count": 210,
+      "verified_count": 193,
+      "scored_count": 4,
+      "emailed_count": 2,
+      "unique_companies_emailed": 2,
+      "tailored_count": 2,
+      "top_score": 99.25,
+      "score_spread": 6.0,
+      "avg_cover_letter_words": 372.0,
+      "missing_skills_today": [
+        "Well-Architected",
+        "Incident Management",
+        "Google Cloud Platform (GCP)"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 57,
+          "scanned": 57,
+          "live_200": 42,
+          "empty_200": 3,
+          "failed_404": 12,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 3136,
+          "title_matched": 991,
+          "eligible": 168,
+          "stopped_reason": "completed",
+          "elapsed_sec": 21.66
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 38,
+          "scanned": 38,
+          "live_200": 16,
+          "empty_200": 4,
+          "failed_404": 17,
+          "rate_limited": 0,
+          "errors": 1,
+          "total_jobs_seen": 548,
+          "title_matched": 76,
+          "eligible": 15,
+          "stopped_reason": "completed",
+          "elapsed_sec": 75.03
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 45,
+          "scanned": 45,
+          "live_200": 38,
+          "empty_200": 2,
+          "failed_404": 5,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 945,
+          "title_matched": 121,
+          "eligible": 25,
+          "stopped_reason": "completed",
+          "elapsed_sec": 10.76
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 25,
+          "scanned": 25,
+          "live_200": 24,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 1431,
+          "title_matched": 358,
+          "eligible": 5,
+          "stopped_reason": "completed",
+          "elapsed_sec": 22.65
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 33,
+          "scanned": 33,
+          "live_200": 17,
+          "empty_200": 16,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 456,
+          "title_matched": 43,
+          "eligible": 6,
+          "stopped_reason": "completed",
+          "elapsed_sec": 16.58
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 42,
+          "scanned": 42,
+          "live_200": 31,
+          "empty_200": 1,
+          "failed_404": 10,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 497,
+          "title_matched": 124,
+          "eligible": 14,
+          "stopped_reason": "completed",
+          "elapsed_sec": 13.49
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 4,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 4,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-07T20:12:58.580239+00:00",
+        "wat_timestamp": "2026-12-07 21:12:58 WAT",
+        "wat_date": "2026-12-07",
+        "wat_hhmm": "21:12",
+        "minutes_from_0800_wat": 793,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 65.0,
+        "grade": "D",
+        "prior_7d_avg": 64.3,
+        "trend_delta": 0.7,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 19.0,
+            "max": 25.0,
+            "eligible": 210,
+            "unique_companies": 2
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 99.25,
+            "score_spread": 6.0
+          },
+          "g3_tailoring_quality": {
+            "score": 21.0,
+            "max": 25.0,
+            "tailored": 2,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+793m)",
+            "minutes_from_0800_wat": 793
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +793 minutes after 08:00 AM WAT (2026-12-07 21:12:58 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "dry_run": false,
+      "discovery_total": 552,
+      "eligible_count": 62,
+      "verified_count": 48,
+      "scored_count": 4,
+      "emailed_count": 2,
+      "unique_companies_emailed": 2,
+      "tailored_count": 2,
+      "top_score": 99.25,
+      "score_spread": 5.0,
+      "avg_cover_letter_words": 372.0,
+      "missing_skills_today": [
+        "Active Directory",
+        "Azure Databricks",
+        "Entra ID"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 76,
+          "scanned": 76,
+          "live_200": 58,
+          "empty_200": 3,
+          "failed_404": 15,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 2251,
+          "title_matched": 388,
+          "eligible": 40,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.14
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4811,
+          "catalog_sync_added": 0,
+          "planned": 33,
+          "scanned": 33,
+          "live_200": 11,
+          "empty_200": 3,
+          "failed_404": 19,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 179,
+          "title_matched": 30,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 51.76
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 41,
+          "scanned": 41,
+          "live_200": 33,
+          "empty_200": 1,
+          "failed_404": 7,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 687,
+          "title_matched": 78,
+          "eligible": 16,
+          "stopped_reason": "completed",
+          "elapsed_sec": 6.77
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11873,
+          "catalog_sync_added": 0,
+          "planned": 24,
+          "scanned": 24,
+          "live_200": 23,
+          "empty_200": 1,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 452,
+          "title_matched": 32,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.28
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4752,
+          "catalog_sync_added": 0,
+          "planned": 29,
+          "scanned": 29,
+          "live_200": 17,
+          "empty_200": 12,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 836,
+          "title_matched": 53,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.21
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6434,
+          "catalog_sync_added": 0,
+          "planned": 37,
+          "scanned": 37,
+          "live_200": 18,
+          "empty_200": 1,
+          "failed_404": 18,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 324,
+          "title_matched": 2,
+          "eligible": 0,
+          "stopped_reason": "completed",
+          "elapsed_sec": 10.62
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 4,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 4,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-08T19:02:43.341029+00:00",
+        "wat_timestamp": "2026-12-08 20:02:43 WAT",
+        "wat_date": "2026-12-08",
+        "wat_hhmm": "20:02",
+        "minutes_from_0800_wat": 723,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 65.0,
+        "grade": "D",
+        "prior_7d_avg": 64.5,
+        "trend_delta": 0.5,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 19.0,
+            "max": 25.0,
+            "eligible": 62,
+            "unique_companies": 2
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 99.25,
+            "score_spread": 5.0
+          },
+          "g3_tailoring_quality": {
+            "score": 21.0,
+            "max": 25.0,
+            "tailored": 2,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+723m)",
+            "minutes_from_0800_wat": 723
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +723 minutes after 08:00 AM WAT (2026-12-08 20:02:43 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "dry_run": false,
+      "discovery_total": 826,
+      "eligible_count": 160,
+      "verified_count": 129,
+      "scored_count": 33,
+      "emailed_count": 20,
+      "unique_companies_emailed": 20,
+      "tailored_count": 4,
+      "top_score": 91.55,
+      "score_spread": 25.25,
+      "avg_cover_letter_words": 307.2,
+      "missing_skills_today": [
+        "Helm",
+        "Grafana Loki",
+        "Google Cloud Platform (GCP)",
+        "Java",
+        "Cloudflare",
+        "SaltStack",
+        "Golang",
+        "Amazon Redshift",
+        "Apache Kafka",
+        "Checkov",
+        "PCI-DSS",
+        "Snyk",
+        "Okta",
+        "PostgreSQL",
+        "MongoDB",
+        "Datadog",
+        "Ruby",
+        "Incident Management",
+        "Kotlin",
+        "MySQL",
+        "TypeScript",
+        "Zero Trust",
+        "Entra ID",
+        "RBAC",
+        "HAProxy",
+        "Traefik",
+        "Pulumi",
+        "Envoy Proxy",
+        "NGINX",
+        "WAF",
+        "Statistical Modeling",
+        "Scala",
+        "Azure Databricks",
+        "MLflow",
+        "VMware",
+        ".NET",
+        "HashiCorp Vault",
+        "JavaScript",
+        "Packet Analysis (Wireshark/tcpdump)",
+        "Kibana",
+        "Sentry",
+        "Zabbix",
+        "SQL",
+        "gRPC",
+        "AWS CloudFormation",
+        "Scikit-learn",
+        "LLM Fine-Tuning",
+        "ClickHouse",
+        "TensorFlow",
+        "AWS SageMaker",
+        "Pinecone",
+        "pgvector",
+        "AWS CDK",
+        "PyTorch",
+        "Snowflake",
+        "Apache Airflow",
+        "SOC 2",
+        "GDPR",
+        "dbt",
+        "LangChain",
+        "C++"
+      ],
+      "ats_telemetry": {
+        "greenhouse": {
+          "provider": "greenhouse",
+          "mode": "sequential",
+          "catalog_total": 10974,
+          "catalog_sync_added": 0,
+          "planned": 75,
+          "scanned": 75,
+          "live_200": 50,
+          "empty_200": 6,
+          "failed_404": 19,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 3241,
+          "title_matched": 736,
+          "eligible": 132,
+          "stopped_reason": "completed",
+          "elapsed_sec": 22.02
+        },
+        "lever": {
+          "provider": "lever",
+          "mode": "sequential",
+          "catalog_total": 4814,
+          "catalog_sync_added": 0,
+          "planned": 32,
+          "scanned": 32,
+          "live_200": 12,
+          "empty_200": 2,
+          "failed_404": 18,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 391,
+          "title_matched": 9,
+          "eligible": 5,
+          "stopped_reason": "completed",
+          "elapsed_sec": 51.87
+        },
+        "ashby": {
+          "provider": "ashby",
+          "mode": "sequential",
+          "catalog_total": 4935,
+          "catalog_sync_added": 0,
+          "planned": 45,
+          "scanned": 45,
+          "live_200": 40,
+          "empty_200": 2,
+          "failed_404": 3,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 819,
+          "title_matched": 82,
+          "eligible": 10,
+          "stopped_reason": "completed",
+          "elapsed_sec": 12.65
+        },
+        "smartrecruiters": {
+          "provider": "smartrecruiters",
+          "mode": "sequential",
+          "catalog_total": 11875,
+          "catalog_sync_added": 0,
+          "planned": 23,
+          "scanned": 23,
+          "live_200": 21,
+          "empty_200": 2,
+          "failed_404": 0,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 647,
+          "title_matched": 72,
+          "eligible": 7,
+          "stopped_reason": "completed",
+          "elapsed_sec": 13.52
+        },
+        "workable": {
+          "provider": "workable",
+          "mode": "sequential",
+          "catalog_total": 4755,
+          "catalog_sync_added": 0,
+          "planned": 28,
+          "scanned": 28,
+          "live_200": 11,
+          "empty_200": 16,
+          "failed_404": 1,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 223,
+          "title_matched": 8,
+          "eligible": 1,
+          "stopped_reason": "completed",
+          "elapsed_sec": 14.38
+        },
+        "personio": {
+          "provider": "personio",
+          "mode": "sequential",
+          "catalog_total": 6438,
+          "catalog_sync_added": 0,
+          "planned": 37,
+          "scanned": 37,
+          "live_200": 24,
+          "empty_200": 2,
+          "failed_404": 11,
+          "rate_limited": 0,
+          "errors": 0,
+          "total_jobs_seen": 564,
+          "title_matched": 19,
+          "eligible": 12,
+          "stopped_reason": "completed",
+          "elapsed_sec": 15.33
+        }
+      },
+      "llm_telemetry": {
+        "provider": "github_models",
+        "model": "openai/gpt-4o-mini",
+        "calls": 8,
+        "llm_succeeded": 0,
+        "fact_judge_retries": 0,
+        "fact_judge_rejections": 0,
+        "deterministic_fallbacks": 8,
+        "last_error_reason": "github_models: JSONDecodeError"
+      },
+      "delivery": {
+        "utc_timestamp": "2026-12-09T22:17:37.364007+00:00",
+        "wat_timestamp": "2026-12-09 23:17:37 WAT",
+        "wat_date": "2026-12-09",
+        "wat_hhmm": "23:17",
+        "minutes_from_0800_wat": 918,
+        "sla_met_by_0800_wat": false
+      },
+      "goal_scorecard": {
+        "overall_score": 70.0,
+        "grade": "C",
+        "is_dry_run": false,
+        "prior_7d_avg": 64.6,
+        "trend_delta": 5.4,
+        "goals": {
+          "g1_discovery_eligibility": {
+            "score": 25.0,
+            "max": 25.0,
+            "eligible": 160,
+            "unique_companies": 20
+          },
+          "g2_filtering_ranking": {
+            "score": 25.0,
+            "max": 25.0,
+            "top_score": 91.55,
+            "score_spread": 25.25
+          },
+          "g3_tailoring_quality": {
+            "score": 20.0,
+            "max": 25.0,
+            "tailored": 4,
+            "llm_succeeded": 0,
+            "fact_rejects": 0
+          },
+          "g4_delivery_sla_0800_wat": {
+            "score": 0.0,
+            "max": 25.0,
+            "status": "severely_late (+918m)",
+            "minutes_from_0800_wat": 918
+          }
+        },
+        "gaps": [
+          "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+          "Delivery arrived +918 minutes after 08:00 AM WAT (2026-12-09 23:17:37 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+        ],
+        "auto_actions": [
+          "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+        ]
+      }
+    }
+  ],
+  "provider_stats": {
+    "greenhouse": {
+      "runs_seen": 6,
+      "total_scanned": 361,
+      "total_live": 248,
+      "total_matched": 2991,
+      "total_eligible": 434,
+      "total_rate_limited": 0,
+      "recent_rate_limited": 0,
+      "wall_clock_caps": 0,
+      "avg_elapsed_sec": 15.83,
+      "live_rate": 0.687,
+      "eligible_per_board": 1.2022,
+      "eligible_per_min": 274.19
+    },
+    "lever": {
+      "runs_seen": 6,
+      "total_scanned": 222,
+      "total_live": 82,
+      "total_matched": 238,
+      "total_eligible": 65,
+      "total_rate_limited": 0,
+      "recent_rate_limited": 0,
+      "wall_clock_caps": 0,
+      "avg_elapsed_sec": 66.65,
+      "live_rate": 0.369,
+      "eligible_per_board": 0.2928,
+      "eligible_per_min": 9.75
+    },
+    "ashby": {
+      "runs_seen": 6,
+      "total_scanned": 257,
+      "total_live": 219,
+      "total_matched": 582,
+      "total_eligible": 99,
+      "total_rate_limited": 0,
+      "recent_rate_limited": 0,
+      "wall_clock_caps": 0,
+      "avg_elapsed_sec": 9.4,
+      "live_rate": 0.852,
+      "eligible_per_board": 0.3852,
+      "eligible_per_min": 105.26
+    },
+    "smartrecruiters": {
+      "runs_seen": 6,
+      "total_scanned": 159,
+      "total_live": 151,
+      "total_matched": 670,
+      "total_eligible": 22,
+      "total_rate_limited": 0,
+      "recent_rate_limited": 0,
+      "wall_clock_caps": 0,
+      "avg_elapsed_sec": 15.07,
+      "live_rate": 0.95,
+      "eligible_per_board": 0.1384,
+      "eligible_per_min": 14.6
+    },
+    "workable": {
+      "runs_seen": 6,
+      "total_scanned": 198,
+      "total_live": 102,
+      "total_matched": 396,
+      "total_eligible": 28,
+      "total_rate_limited": 0,
+      "recent_rate_limited": 0,
+      "wall_clock_caps": 0,
+      "avg_elapsed_sec": 16.79,
+      "live_rate": 0.515,
+      "eligible_per_board": 0.1414,
+      "eligible_per_min": 16.68
+    },
+    "personio": {
+      "runs_seen": 6,
+      "total_scanned": 243,
+      "total_live": 160,
+      "total_matched": 510,
+      "total_eligible": 65,
+      "total_rate_limited": 0,
+      "recent_rate_limited": 0,
+      "wall_clock_caps": 0,
+      "avg_elapsed_sec": 12.71,
+      "live_rate": 0.658,
+      "eligible_per_board": 0.2675,
+      "eligible_per_min": 51.15
+    }
+  },
+  "skill_gap_days": {
+    "Google Cloud Platform (GCP)": [
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-07",
+      "2026-12-09"
+    ],
+    "Incident Management": [
+      "2026-12-05",
+      "2026-12-07",
+      "2026-12-09"
+    ],
+    "Helm": [
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-09"
+    ],
+    "Well-Architected": [
+      "2026-12-05",
+      "2026-12-07"
+    ],
+    "LLM Fine-Tuning": [
+      "2026-12-06",
+      "2026-12-09"
+    ],
+    "GitOps": [
+      "2026-12-06"
+    ],
+    "Active Directory": [
+      "2026-12-06",
+      "2026-12-08"
+    ],
+    "Entra ID": [
+      "2026-12-06",
+      "2026-12-08",
+      "2026-12-09"
+    ],
+    "Azure Databricks": [
+      "2026-12-06",
+      "2026-12-08",
+      "2026-12-09"
+    ],
+    "Grafana Loki": [
+      "2026-12-09"
+    ],
+    "Java": [
+      "2026-12-09"
+    ],
+    "Cloudflare": [
+      "2026-12-09"
+    ],
+    "SaltStack": [
+      "2026-12-09"
+    ],
+    "Golang": [
+      "2026-12-09"
+    ],
+    "Amazon Redshift": [
+      "2026-12-09"
+    ],
+    "Apache Kafka": [
+      "2026-12-09"
+    ],
+    "Checkov": [
+      "2026-12-09"
+    ],
+    "PCI-DSS": [
+      "2026-12-09"
+    ],
+    "Snyk": [
+      "2026-12-09"
+    ],
+    "Okta": [
+      "2026-12-09"
+    ],
+    "PostgreSQL": [
+      "2026-12-09"
+    ],
+    "MongoDB": [
+      "2026-12-09"
+    ],
+    "Datadog": [
+      "2026-12-09"
+    ],
+    "Ruby": [
+      "2026-12-09"
+    ],
+    "Kotlin": [
+      "2026-12-09"
+    ],
+    "MySQL": [
+      "2026-12-09"
+    ],
+    "TypeScript": [
+      "2026-12-09"
+    ],
+    "Zero Trust": [
+      "2026-12-09"
+    ],
+    "RBAC": [
+      "2026-12-09"
+    ],
+    "HAProxy": [
+      "2026-12-09"
+    ],
+    "Traefik": [
+      "2026-12-09"
+    ],
+    "Pulumi": [
+      "2026-12-09"
+    ],
+    "Envoy Proxy": [
+      "2026-12-09"
+    ],
+    "NGINX": [
+      "2026-12-09"
+    ],
+    "WAF": [
+      "2026-12-09"
+    ],
+    "Statistical Modeling": [
+      "2026-12-09"
+    ],
+    "Scala": [
+      "2026-12-09"
+    ],
+    "MLflow": [
+      "2026-12-09"
+    ],
+    "VMware": [
+      "2026-12-09"
+    ],
+    ".NET": [
+      "2026-12-09"
+    ],
+    "HashiCorp Vault": [
+      "2026-12-09"
+    ],
+    "JavaScript": [
+      "2026-12-09"
+    ],
+    "Packet Analysis (Wireshark/tcpdump)": [
+      "2026-12-09"
+    ],
+    "Kibana": [
+      "2026-12-09"
+    ],
+    "Sentry": [
+      "2026-12-09"
+    ],
+    "Zabbix": [
+      "2026-12-09"
+    ],
+    "SQL": [
+      "2026-12-09"
+    ],
+    "gRPC": [
+      "2026-12-09"
+    ],
+    "AWS CloudFormation": [
+      "2026-12-09"
+    ],
+    "Scikit-learn": [
+      "2026-12-09"
+    ],
+    "ClickHouse": [
+      "2026-12-09"
+    ],
+    "TensorFlow": [
+      "2026-12-09"
+    ],
+    "AWS SageMaker": [
+      "2026-12-09"
+    ],
+    "Pinecone": [
+      "2026-12-09"
+    ],
+    "pgvector": [
+      "2026-12-09"
+    ],
+    "AWS CDK": [
+      "2026-12-09"
+    ],
+    "PyTorch": [
+      "2026-12-09"
+    ],
+    "Snowflake": [
+      "2026-12-09"
+    ],
+    "Apache Airflow": [
+      "2026-12-09"
+    ],
+    "SOC 2": [
+      "2026-12-09"
+    ],
+    "GDPR": [
+      "2026-12-09"
+    ],
+    "dbt": [
+      "2026-12-09"
+    ],
+    "LangChain": [
+      "2026-12-09"
+    ],
+    "C++": [
+      "2026-12-09"
+    ]
+  },
+  "adaptive_policy": {
+    "boards_by_provider": {
+      "greenhouse": 80,
+      "lever": 30,
+      "ashby": 42,
+      "smartrecruiters": 25,
+      "workable": 26,
+      "personio": 37
+    },
+    "rotation_mode": "sequential",
+    "reasons": [
+      "Bandit boosted high-yield ATS budgets: greenhouse->80.",
+      "Bandit shifted slow/low-yield ATS to exploration floor: lever->30, smartrecruiters->25, workable->26."
+    ],
+    "updated_at": "2026-12-09T22:17:37.364340+00:00"
+  },
+  "decision_log": [
+    {
+      "date": "2026-12-04",
+      "timestamp": "2026-12-04T15:22:00.165748+00:00",
+      "goal_score": 53.0,
+      "grade": "F",
+      "next_rotation_mode": "sequential",
+      "next_boards_by_provider": {
+        "greenhouse": 56,
+        "lever": 42,
+        "ashby": 38,
+        "smartrecruiters": 24,
+        "workable": 35,
+        "personio": 45
+      },
+      "reasons": [
+        "Bandit boosted high-yield ATS budgets: greenhouse->56, personio->45.",
+        "Bandit shifted slow/low-yield ATS to exploration floor: smartrecruiters->24, workable->35."
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "timestamp": "2026-12-05T15:57:25.792874+00:00",
+      "goal_score": 65.0,
+      "grade": "D",
+      "next_rotation_mode": "sequential",
+      "next_boards_by_provider": {
+        "greenhouse": 57,
+        "lever": 37,
+        "ashby": 48,
+        "smartrecruiters": 23,
+        "workable": 33,
+        "personio": 42
+      },
+      "reasons": [
+        "Bandit boosted high-yield ATS budgets: greenhouse->57, ashby->48.",
+        "Bandit shifted slow/low-yield ATS to exploration floor: smartrecruiters->23, workable->33."
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "timestamp": "2026-12-06T15:58:41.931267+00:00",
+      "goal_score": 75.0,
+      "grade": "C",
+      "next_rotation_mode": "sequential",
+      "next_boards_by_provider": {
+        "greenhouse": 57,
+        "lever": 38,
+        "ashby": 45,
+        "smartrecruiters": 25,
+        "workable": 33,
+        "personio": 42
+      },
+      "reasons": [
+        "Bandit boosted high-yield ATS budgets: greenhouse->57, ashby->45.",
+        "Bandit shifted slow/low-yield ATS to exploration floor: smartrecruiters->25, workable->33."
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "timestamp": "2026-12-07T20:12:58.580945+00:00",
+      "goal_score": 65.0,
+      "grade": "D",
+      "next_rotation_mode": "sequential",
+      "next_boards_by_provider": {
+        "greenhouse": 76,
+        "lever": 33,
+        "ashby": 41,
+        "smartrecruiters": 24,
+        "workable": 29,
+        "personio": 37
+      },
+      "reasons": [
+        "Bandit boosted high-yield ATS budgets: greenhouse->76.",
+        "Bandit shifted slow/low-yield ATS to exploration floor: lever->33, smartrecruiters->24, workable->29."
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "timestamp": "2026-12-08T19:02:43.341410+00:00",
+      "goal_score": 65.0,
+      "grade": "D",
+      "next_rotation_mode": "sequential",
+      "next_boards_by_provider": {
+        "greenhouse": 75,
+        "lever": 32,
+        "ashby": 45,
+        "smartrecruiters": 23,
+        "workable": 28,
+        "personio": 37
+      },
+      "reasons": [
+        "Bandit boosted high-yield ATS budgets: greenhouse->75, ashby->45.",
+        "Bandit shifted slow/low-yield ATS to exploration floor: lever->32, smartrecruiters->23, workable->28."
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "timestamp": "2026-12-09T22:17:37.364340+00:00",
+      "goal_score": 70.0,
+      "grade": "C",
+      "next_rotation_mode": "sequential",
+      "next_boards_by_provider": {
+        "greenhouse": 80,
+        "lever": 30,
+        "ashby": 42,
+        "smartrecruiters": 25,
+        "workable": 26,
+        "personio": 37
+      },
+      "reasons": [
+        "Bandit boosted high-yield ATS budgets: greenhouse->80.",
+        "Bandit shifted slow/low-yield ATS to exploration floor: lever->30, smartrecruiters->25, workable->26."
+      ]
+    }
+  ]
+}

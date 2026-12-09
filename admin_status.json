@@ -1,0 +1,110 @@
+{
+  "updated_at": "2026-12-09T22:17:37.369302+00:00",
+  "date": "2026-12-09",
+  "dry_run": false,
+  "mode_badge": "[LIVE]",
+  "goal_summary": {
+    "total": 8,
+    "implemented": 8,
+    "partial": 0,
+    "pending": 0
+  },
+  "goals": [
+    {
+      "id": "G1",
+      "title": "Deterministic Learn -> Guard -> Review -> Score Control Loop",
+      "status": "implemented"
+    },
+    {
+      "id": "G2",
+      "title": "Exhaustive, High-Precision Job Search, Filtering & Ranking",
+      "status": "implemented"
+    },
+    {
+      "id": "G3",
+      "title": "Researched Role Base Templates & Grounded Tailoring",
+      "status": "implemented"
+    },
+    {
+      "id": "G4",
+      "title": "Prior-Art Integration & Cross-Platform Cleanup",
+      "status": "implemented"
+    },
+    {
+      "id": "G5",
+      "title": "Executive Portfolio & Clean Downloadable Master CV",
+      "status": "implemented"
+    },
+    {
+      "id": "G6",
+      "title": "Guaranteed Just-In-Time 08:00 AM WAT Mail Arrival",
+      "status": "implemented"
+    },
+    {
+      "id": "G7",
+      "title": "Administrator Clarity & Operational Craft",
+      "status": "implemented"
+    },
+    {
+      "id": "G8",
+      "title": "Dedicated AI Fellowship Discovery & Tailoring Stream",
+      "status": "implemented"
+    }
+  ],
+  "latest_goal_scorecard": {
+    "overall_score": 70.0,
+    "grade": "C",
+    "is_dry_run": false,
+    "prior_7d_avg": 64.6,
+    "trend_delta": 5.4,
+    "goals": {
+      "g1_discovery_eligibility": {
+        "score": 25.0,
+        "max": 25.0,
+        "eligible": 160,
+        "unique_companies": 20
+      },
+      "g2_filtering_ranking": {
+        "score": 25.0,
+        "max": 25.0,
+        "top_score": 91.55,
+        "score_spread": 25.25
+      },
+      "g3_tailoring_quality": {
+        "score": 20.0,
+        "max": 25.0,
+        "tailored": 4,
+        "llm_succeeded": 0,
+        "fact_rejects": 0
+      },
+      "g4_delivery_sla_0800_wat": {
+        "score": 0.0,
+        "max": 25.0,
+        "status": "severely_late (+918m)",
+        "minutes_from_0800_wat": 918
+      }
+    },
+    "gaps": [
+      "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
+      "Delivery arrived +918 minutes after 08:00 AM WAT (2026-12-09 23:17:37 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+    ],
+    "auto_actions": [
+      "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
+    ]
+  },
+  "next_adaptive_policy": {
+    "boards_by_provider": {
+      "greenhouse": 80,
+      "lever": 30,
+      "ashby": 42,
+      "smartrecruiters": 25,
+      "workable": 26,
+      "personio": 37
+    },
+    "rotation_mode": "sequential",
+    "reasons": [
+      "Bandit boosted high-yield ATS budgets: greenhouse->80.",
+      "Bandit shifted slow/low-yield ATS to exploration floor: lever->30, smartrecruiters->25, workable->26."
+    ]
+  }
+}
