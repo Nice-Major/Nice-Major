@@ -22,6 +22,7 @@ import socket
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -142,13 +143,61 @@ def detect_closed_phrase(body: Optional[Union[str, bytes]]) -> bool:
     return False
 
 
+def _parse_date_string(raw_date: str) -> Optional[datetime]:
+    """Parses ISO, common numeric, or RFC 2822 dates into a UTC datetime; returns None if unparseable."""
+    clean_iso = raw_date.split("T")[0].split(" ")[0].strip()
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(clean_iso, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+
+    try:
+        dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        pass
+
+    # Support RSS RFC 2822 timestamps (e.g. "Tue, 17 Nov 2026 10:00:00 GMT")
+    if "," in raw_date:
+        try:
+            dt = parsedate_to_datetime(raw_date)
+            if dt is not None:
+                return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except Exception:
+            pass
+
+    return None
+
+
+def _is_parseable_date_string(date_str: Optional[str]) -> bool:
+    """Returns True if date_str is a recognized relative date or parseable timestamp."""
+    if not date_str or not isinstance(date_str, str) or not date_str.strip():
+        return False
+    raw_date = date_str.strip()
+    raw_lower = raw_date.lower()
+    if any(
+        term in raw_lower
+        for term in (
+            "three months ago", "3 months ago", "90 days ago",
+            "two months ago", "2 months ago", "60 days ago",
+            "today", "just now", "hours ago", "yesterday",
+        )
+    ):
+        return True
+    if "days ago" in raw_lower and re.search(r"(\d+)\s+days?\s+ago", raw_lower):
+        return True
+    return _parse_date_string(raw_date) is not None
+
+
 def is_fresh_date(
     date_str: Optional[str],
     max_days: int = MAX_STALE_DAYS,
     reference_date: Optional[Union[str, datetime]] = None,
 ) -> bool:
     """
-    Verifies that a posting date is within max_days (default 30).
+    Verifies that a posting date is within max_days (default 30) relative to
+    reference_date (default: live datetime.now(timezone.utc)).
     Never raises an exception on unparseable date strings.
     """
     if not date_str or not isinstance(date_str, str) or not date_str.strip():
@@ -156,7 +205,7 @@ def is_fresh_date(
 
     raw_date = date_str.strip()
 
-    # Determine reference date
+    # Determine reference date (defaults to live UTC now)
     ref_dt: datetime
     if isinstance(reference_date, datetime):
         ref_dt = reference_date if reference_date.tzinfo else reference_date.replace(tzinfo=timezone.utc)
@@ -166,10 +215,9 @@ def is_fresh_date(
             if not ref_dt.tzinfo:
                 ref_dt = ref_dt.replace(tzinfo=timezone.utc)
         except Exception:
-            ref_dt = datetime(2026, 11, 7, tzinfo=timezone.utc)
+            ref_dt = datetime.now(timezone.utc)
     else:
-        # Default to canonical test baseline (2026-11-07)
-        ref_dt = datetime(2026, 11, 7, tzinfo=timezone.utc)
+        ref_dt = datetime.now(timezone.utc)
 
     # Check textual relative strings
     raw_lower = raw_date.lower()
@@ -185,25 +233,9 @@ def is_fresh_date(
             days = int(match.group(1))
             return days <= max_days
 
-    # Attempt standard date formats
-    clean_iso = raw_date.split("T")[0].split(" ")[0].strip()
-    dt: Optional[datetime] = None
-    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y"):
-        try:
-            dt = datetime.strptime(clean_iso, fmt).replace(tzinfo=timezone.utc)
-            break
-        except ValueError:
-            continue
-
+    dt = _parse_date_string(raw_date)
     if dt is None:
-        # Try full ISO parse
-        try:
-            dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
-            if not dt.tzinfo:
-                dt = dt.replace(tzinfo=timezone.utc)
-        except Exception:
-            # Unparseable date string fallback
-            return False
+        return False
 
     delta = ref_dt - dt
     # If posting date is slightly in future (timezone differences) or within max_days
@@ -481,13 +513,21 @@ def verify_opportunities(
     opportunities: List[Any],
     timeout: int = DEFAULT_TIMEOUT,
     offline_mode: Optional[bool] = None,
+    drop_inactive: bool = False,
+    max_age_days: Optional[int] = 45,
 ) -> List[Any]:
     """
     Verifies a collection of opportunities in batch, updating is_active / verified_active
     attributes and attaching verification metadata.
+
+    When drop_inactive=True, excludes opportunities with is_active == False and any
+    opportunity whose parseable posted_date is older than max_age_days (skipping
+    the freshness drop when posted_date is blank or unparseable).
     """
     if not opportunities or not isinstance(opportunities, (list, tuple)):
         return []
+
+    now_utc = datetime.now(timezone.utc)
 
     def verify_one(opp: Any) -> None:
         if opp is None:
@@ -507,4 +547,27 @@ def verify_opportunities(
     with ThreadPoolExecutor(max_workers=min(16, len(opportunities))) as executor:
         list(executor.map(verify_one, opportunities))
 
-    return opportunities
+    if not drop_inactive:
+        return list(opportunities)
+
+    kept: List[Any] = []
+    for opp in opportunities:
+        if opp is None:
+            continue
+        is_active = opp.get("is_active", False) if isinstance(opp, dict) else getattr(opp, "is_active", False)
+        if not is_active:
+            continue
+
+        if max_age_days is not None:
+            posted_date = (
+                opp.get("posted_date", "")
+                if isinstance(opp, dict)
+                else getattr(opp, "posted_date", "")
+            )
+            if posted_date and _is_parseable_date_string(str(posted_date)):
+                if not is_fresh_date(str(posted_date), max_days=max_age_days, reference_date=now_utc):
+                    continue
+
+        kept.append(opp)
+
+    return kept

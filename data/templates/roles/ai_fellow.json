@@ -1,0 +1,144 @@
+{
+  "template_id": "ai_fellow",
+  "display_name": "Applied AI & Public-Interest Cloud Fellow",
+  "role_lens": "devops",
+  "target_titles": [
+    "AI Fellow",
+    "Applied AI Fellow",
+    "Mozilla Foundation Fellow",
+    "OpenAI Foundation Fellow",
+    "Gates Foundation AI Fellow",
+    "Public-Interest Technology Fellow",
+    "AI Infrastructure Fellow",
+    "AI Platform Engineer"
+  ],
+  "headline": "Applied AI & Cloud Platform Engineer | Production LLMs, Multi-Cloud Architecture (AWS & Azure) & Public-Interest Systems",
+  "summary": "Cloud, DevSecOps, and AI platform engineer based in Lagos, Nigeria with 5+ years of production experience building reliable infrastructure across AWS, Microsoft Azure, Kubernetes (KCNA), and Azure OpenAI. Proven record deploying production AI workloads (>60% prediction success rate on AKS and Azure AI Foundry), sustaining 99.9% enterprise Azure uptime, resolving 99% of L3 incidents on the first day, and enabling engineering teams through Copilot knowledge-base workflows and reproducible IaC (<15 minutes provisioning).",
+  "skill_category_order": [
+    "Applied AI & LLM Platform Engineering",
+    "Cloud Architecture & Sovereign Infrastructure",
+    "Containers, Kubernetes & Microservices",
+    "CI/CD, Infrastructure as Code & Automation",
+    "Observability, Reliability & DevSecOps",
+    "Systems Administration & Hybrid Networking"
+  ],
+  "pruned_skills": {
+    "Applied AI & LLM Platform Engineering": [
+      "Azure OpenAI Production Deployment (AKS)",
+      "Azure AI Foundry & Databricks Integration",
+      "Microsoft Copilot in DfM (TsG & Wiki Knowledge Retrieval)",
+      "GitHub Copilot Enterprise",
+      "AI-Driven REST API Workflow Automation (ClickUp)"
+    ],
+    "Cloud Architecture & Sovereign Infrastructure": [
+      "AWS (EC2, VPC, S3, Lambda, IAM, CloudWatch, EKS, ECS, Systems Manager)",
+      "Microsoft Azure (AKS, App Service Dev & OSS, Key Vault, Functions, Monitor, Application Insights, ACA, ACR)"
+    ],
+    "Containers, Kubernetes & Microservices": [
+      "Kubernetes (KCNA Certified, AKS, EKS)",
+      "Docker & Podman",
+      "Pods & Nodes Lifecycle Management",
+      "Microservices & REST API Integration"
+    ],
+    "CI/CD, Infrastructure as Code & Automation": [
+      "Terraform",
+      "ARM Templates & Bicep",
+      "GitHub Actions & Azure DevOps Pipelines",
+      "Python, Bash, PowerShell, YAML, Git"
+    ],
+    "Observability, Reliability & DevSecOps": [
+      "Azure Monitor, Application Insights & AWS CloudWatch",
+      "Distributed Logs, Metrics & Traces",
+      "SLI/SLO/SLA Compliance (99.9% Uptime, 99% L3 Resolution)",
+      "IAM Least-Privilege, Zero-Trust, Azure Key Vault & Disaster Recovery"
+    ],
+    "Systems Administration & Hybrid Networking": [
+      "Linux / Ubuntu Server & Windows Server",
+      "VPCs, VNets, VPN Gateways, Private Endpoints & NSGs",
+      "SOPs, Troubleshooting Guides (TsG) & Operational Runbooks"
+    ]
+  },
+  "project_scoped_proof": [
+    {
+      "name": "NovaPay — Serverless FinTech Payment Platform & DevSecOps Pipeline",
+      "repo_url": "https://github.com/Nice-Major/NovaPay",
+      "summary": "Independent open engineering proof repository implementing serverless payment infrastructure with AWS SAM, Lambda, API Gateway, DynamoDB with Point-in-Time Recovery (PITR), AWS Secrets Manager, GitHub OIDC federation, rootless Docker, STRIDE threat modeling, Prometheus telemetry, and automated DevSecOps CI/CD gates."
+    },
+    {
+      "name": "SRE Observability Assessment — Online Boutique on AKS",
+      "repo_url": "https://github.com/Nice-Major/sre-assessment",
+      "summary": "Independent open engineering proof repository deploying the Online Boutique microservices workload on Azure Kubernetes Service (AKS) with OpenTelemetry instrumentation and the Elastic Stack for distributed tracing, log aggregation, and service monitoring."
+    }
+  ],
+  "bullet_priority_keywords": [
+    "azure openai",
+    "ai foundry",
+    "databricks",
+    "prediction",
+    "copilot",
+    "knowledge",
+    "troubleshooting",
+    "clickup",
+    "rest api",
+    "terraform",
+    "bicep",
+    "kubernetes",
+    "aks",
+    "observability",
+    "99.9%",
+    "99%",
+    "15 minutes",
+    "public-sector",
+    "financial"
+  ],
+  "ats_keyword_bank": [
+    "Azure OpenAI",
+    "Azure AI Foundry",
+    "Databricks",
+    "Kubernetes",
+    "AKS",
+    "AWS",
+    "Microsoft Azure",
+    "Terraform",
+    "Bicep",
+    "GitHub Actions",
+    "Python",
+    "Bash",
+    "REST API",
+    "Docker",
+    "Podman",
+    "Observability",
+    "Azure Monitor",
+    "Application Insights",
+    "AWS CloudWatch",
+    "DevSecOps",
+    "IAM",
+    "Zero-Trust",
+    "Azure Key Vault",
+    "Troubleshooting Guides",
+    "Linux"
+  ],
+  "certification_priority": [
+    "Kubernetes and Cloud Native Associate (KCNA)",
+    "AWS Certified Solutions Architect – Associate",
+    "AWS Certified Developer – Associate",
+    "Kubernetes and Cloud Native Essentials (KCNE)",
+    "Cisco Certified CyberOps Associate (CBROPS 200-201)"
+  ],
+  "exclude_expired_certifications": true,
+  "cover_letter_blueprint": {
+    "document_type": "Statement of Purpose",
+    "structure": [
+      "Applied AI Engineering & Production Track Record",
+      "Prototyping, Evaluation & Open Engineering Proof",
+      "Builder & Teacher Enablement",
+      "Responsible Deployment & Mission Alignment"
+    ],
+    "paragraphs": {
+      "applied_ai_engineering": "Over the past 5+ years operating cloud and AI platforms from Lagos, Nigeria, I have focused on turning modern cloud and language-model capabilities into dependable production systems. At GVOC, I architected and deployed Azure OpenAI, Azure AI Foundry, and Databricks alongside containerized workloads on Azure Kubernetes Service (AKS) and Azure Container Registry (ACR), powering a Growth Intelligence and AI prediction platform that achieved a >60% prediction success rate. Previously at TeKnowledge (October 2021 – July 31, 2026), I managed enterprise Azure infrastructure sustaining 99.9% platform uptime and resolved 99% of L3 escalations on the first day through structured root-cause analysis across Linux, containers, and networking.",
+      "prototyping_and_evaluation": "I approach applied AI with disciplined engineering hygiene: reproducible Infrastructure as Code, observable pipelines, and verifiable evaluation loops. Using Terraform, ARM/Bicep, Python, Bash, and PowerShell, I cut multi-environment provisioning and deployment from hours to under 15 minutes, and I built AI-assisted observability frameworks and ClickUp REST API automations to keep delivery measurable. Beyond production work, I maintain public open engineering proof repositories on GitHub—including NovaPay (serverless architecture on AWS SAM, Lambda, API Gateway, DynamoDB PITR, Secrets Manager, GitHub OIDC, rootless Docker, Prometheus, and STRIDE threat modeling) and sre-assessment (OpenTelemetry and Elastic Stack observability for Online Boutique microservices on AKS)—demonstrating how security and telemetry can be built in from day one.",
+      "builder_and_teacher_enablement": "Technical impact only lasts when local teams can operate and extend what is built. At TeKnowledge, I integrated Microsoft Copilot into DfM incident workflows grounded in Troubleshooting Guides (TsG) and internal engineering wikis, accelerating L3 triage and raising team-wide Customer Satisfaction while codifying resolutions into reusable operational knowledge bases. Earlier public-sector and financial infrastructure roles at the State Ministry of Finance, Budget & National Planning (Uyo), Access Bank Plc (Lagos), and the Nigerian Airspace Management Agency (NAMA) taught me how to collaborate across technical and non-technical stakeholders under real operational constraints.",
+      "responsible_deployment_and_mission": "Across every architecture I design, least-privilege IAM, private networking, Azure Key Vault secret management, vulnerability checks, and disaster recovery are non-negotiable foundations rather than afterthoughts. I am eager to bring this blend of applied AI engineering, sovereign cloud infrastructure, and practical capacity building to {organization}'s {fellowship_title}, helping deliver open, trustworthy, and maintainable systems that serve communities long after deployment."
+    }
+  }
+}

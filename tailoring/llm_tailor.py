@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import threading
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -92,6 +93,244 @@ ROBOTIC_PHRASES = (
     "skills listed in my profile",
     "relevant profile experience includes",
 )
+
+# Tiered Fact Judge v2 Allowlist definitions
+DEFAULT_PURSUING_SKILLS: Tuple[str, ...] = (
+    "Wireshark",
+    "tcpdump",
+    "NetFlow",
+    "EDR",
+    "MITRE ATT&CK",
+    "SIEM",
+    "IDS/IPS",
+    "NIST SP 800-61",
+    "Cyber Kill Chain",
+    "SOC Alert Triage",
+)
+
+_PURSUING_QUALIFIER_RE = re.compile(
+    r"\b(?:pursuing|studying|training|in\s+progress|preparing|coursework|exam\s+prep(?:aration)?)\b",
+    re.IGNORECASE,
+)
+
+_JD_REFERENCE_RE = re.compile(
+    r"\b(?:your|team'?s?|organization'?s?|company'?s?|role'?s?|roadmap|requirements?|standards?|aligns?\s+(?:well\s+)?with|support\s+your)\b",
+    re.IGNORECASE,
+)
+
+_CANDIDATE_CERT_CLAIM_RE = re.compile(
+    r"\b(?:i\s+am|i\s+hold|i\s+have|i\s+earned|i\s+obtained|i\s+passed|i\s+achieved|i\s+led|holding|certified|earned|obtained|passed|my\s+credentials?|my\s+certifications?)\b",
+    re.IGNORECASE,
+)
+
+_UNHELD_CERT_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("CKA", re.compile(r"(?<!\w)(?:cka|certified\s+kubernetes\s+administrator)(?!\w)", re.IGNORECASE)),
+    ("CKAD", re.compile(r"(?<!\w)(?:ckad|certified\s+kubernetes\s+application\s+developer)(?!\w)", re.IGNORECASE)),
+    ("CKS", re.compile(r"(?<!\w)(?:cks|certified\s+kubernetes\s+security\s+specialist)(?!\w)", re.IGNORECASE)),
+    ("AZ-104", re.compile(r"(?<!\w)(?:az[-\s]?104|azure\s+administrator\s+associate)(?!\w)", re.IGNORECASE)),
+    ("AZ-305", re.compile(r"(?<!\w)(?:az[-\s]?305|azure\s+solutions\s+architect\s+expert)(?!\w)", re.IGNORECASE)),
+    ("AZ-400", re.compile(r"(?<!\w)(?:az[-\s]?400|devops\s+engineer\s+expert)(?!\w)", re.IGNORECASE)),
+    ("AZ-500", re.compile(r"(?<!\w)(?:az[-\s]?500|azure\s+security\s+engineer)(?!\w)", re.IGNORECASE)),
+    ("CISSP", re.compile(r"(?<!\w)cissp(?!\w)", re.IGNORECASE)),
+    ("CISM", re.compile(r"(?<!\w)cism(?!\w)", re.IGNORECASE)),
+    ("CISA", re.compile(r"(?<!\w)cisa(?!\w)", re.IGNORECASE)),
+    ("GCP ACE", re.compile(r"(?<!\w)(?:gcp\s+ace|google\s+cloud\s+associate\s+cloud\s+engineer|professional\s+cloud\s+architect)(?!\w)", re.IGNORECASE)),
+    ("AWS Solutions Architect Professional", re.compile(r"(?<!\w)(?:aws(?:\s+certified)?\s+solutions\s+architect\s*[-–]?\s*professional|sap-c02)(?!\w)", re.IGNORECASE)),
+    ("AWS DevOps Engineer Professional", re.compile(r"(?<!\w)(?:aws(?:\s+certified)?\s+devops\s+engineer\s*[-–]?\s*professional|dop-c02)(?!\w)", re.IGNORECASE)),
+    ("RHCE/RHCSA", re.compile(r"(?<!\w)(?:rhce|rhcsa)(?!\w)", re.IGNORECASE)),
+    ("CCNA/CCNP", re.compile(r"(?<!\w)(?:ccna|ccnp)(?!\w)", re.IGNORECASE)),
+    ("CompTIA Security+", re.compile(r"(?<!\w)(?:comptia\s+security\+|security\+)(?!\w)", re.IGNORECASE)),
+    ("SOC 2", re.compile(r"(?<!\w)soc\s*2(?!\w)", re.IGNORECASE)),
+)
+
+_CANONICAL_PROFILE_JSON_PATH = Path(__file__).resolve().parent.parent / "data" / "profile-data.json"
+
+
+def _split_sentences(text: str) -> List[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
+
+
+def _split_clauses(text: str) -> List[str]:
+    clauses: List[str] = []
+    for sent in _split_sentences(text):
+        for part in re.split(r";|,\s+(?:and|while|whereas|complementing)\s+", sent, flags=re.IGNORECASE):
+            if part.strip():
+                clauses.append(part.strip())
+    return clauses
+
+
+def _token_boundary_re(term: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<!\w){re.escape(term)}(?!\w)", re.IGNORECASE)
+
+
+def _load_pursuing_skills_for_profile(profile: CandidateProfile) -> List[str]:
+    """Resolves pursuing-only skills (excluded from core verified skillsMatrix & experience)."""
+    raw_pursuing: List[str] = []
+    attr_val = getattr(profile, "pursuing_skills", None)
+    if isinstance(attr_val, (list, tuple)):
+        raw_pursuing.extend(str(s).strip() for s in attr_val if str(s).strip())
+
+    # If this is the canonical candidate profile (or tracks CyberOps), also read pursuingSkills from SSOT JSON
+    full_name = (profile.candidate.full_name or "").lower()
+    has_cyberops = any("cyberops" in (c.name or "").lower() for c in profile.certifications)
+    if not raw_pursuing and ("aniekwe" in full_name or has_cyberops):
+        try:
+            if _CANONICAL_PROFILE_JSON_PATH.is_file():
+                raw_json = json.loads(_CANONICAL_PROFILE_JSON_PATH.read_text(encoding="utf-8"))
+                json_pursuing = raw_json.get("pursuingSkills", [])
+                if isinstance(json_pursuing, list):
+                    raw_pursuing.extend(str(s).strip() for s in json_pursuing if str(s).strip())
+        except (OSError, ValueError):
+            pass
+        if not raw_pursuing:
+            raw_pursuing.extend(DEFAULT_PURSUING_SKILLS)
+
+    # Filter out any term legitimately present in verified core skillsMatrix or experience bullets
+    verified_parts: List[str] = list(profile.get_skills_flat())
+    for exp in profile.experience:
+        for b in exp.bullets:
+            verified_parts.append(b if isinstance(b, str) else b.get("text", ""))
+    verified_corpus = " ".join(str(p or "") for p in verified_parts)
+
+    filtered: List[str] = []
+    seen: Set[str] = set()
+    for skill in raw_pursuing:
+        key = skill.lower()
+        if key in seen:
+            continue
+        if _token_boundary_re(skill).search(verified_corpus):
+            continue
+        seen.add(key)
+        filtered.append(skill)
+    return filtered
+
+
+def _verify_tiered_allowlist(
+    generated_text: str,
+    profile: CandidateProfile,
+    job_text: str = "",
+) -> List[str]:
+    """
+    Fact Judge v2 tiered SSOT verification:
+      1. Blocks unheld certifications (CKA, CKAD, AZ-104, AZ-305, CISSP, GCP ACE, SOC 2, etc.)
+         unless explicitly held in `profile.certifications` or referenced strictly as a JD-only requirement.
+      2. Blocks `pursuingSkills` (e.g., Wireshark, MITRE ATT&CK, SIEM) unless explicitly qualified
+         in the same sentence by pursuing/studying/training/in progress.
+      3. Blocks misattributing project-only technologies (e.g., NovaPay AWS SAM/DynamoDB or
+         sre-assessment Elastic Stack/OpenTelemetry) to production employers (GVOC, TeKnowledge, etc.).
+    """
+    errors: List[str] = []
+    sentences = _split_sentences(generated_text)
+    jd_text = job_text or ""
+
+    # --- Tier 1: Unheld certifications ---
+    held_certs_text = " ".join(
+        f"{c.name} {c.issuer}"
+        for c in profile.certifications
+        if not str(c.status or "").lower().startswith(("pursuing", "in progress"))
+    )
+    for cert_label, cert_re in _UNHELD_CERT_PATTERNS:
+        if cert_re.search(held_certs_text):
+            continue
+        for sent in sentences:
+            if not cert_re.search(sent):
+                continue
+            in_jd = bool(jd_text and cert_re.search(jd_text))
+            is_jd_only_phrasing = (
+                in_jd
+                and bool(_JD_REFERENCE_RE.search(sent))
+                and not bool(_CANDIDATE_CERT_CLAIM_RE.search(sent))
+            )
+            if not is_jd_only_phrasing:
+                errors.append(
+                    f"Unheld certification/credential '{cert_label}' cited outside verified SSOT certifications."
+                )
+                break
+
+    # --- Tier 2: Pursuing skills qualification ---
+    pursuing_skills = _load_pursuing_skills_for_profile(profile)
+    for skill in pursuing_skills:
+        skill_re = _token_boundary_re(skill)
+        for sent in sentences:
+            if skill_re.search(sent) and not _PURSUING_QUALIFIER_RE.search(sent):
+                errors.append(
+                    f"Pursuing-only skill '{skill}' cited without pursuing/studying/training/in progress qualifier."
+                )
+                break
+
+    # --- Tier 3: Project-scoped tools vs. employment attribution ---
+    if profile.projects and profile.experience:
+        employment_corpus_parts: List[str] = list(profile.get_skills_flat())
+        employer_patterns: List[Tuple[str, re.Pattern[str]]] = []
+        for exp in profile.experience:
+            comp = str(exp.company or "").strip()
+            if comp:
+                employer_patterns.append((comp, _token_boundary_re(comp)))
+                # Also match short forms like "Access Bank" or parenthetical acronym like "NAMA"
+                short_comp = re.sub(r"\s+plc$", "", comp, flags=re.IGNORECASE).strip()
+                if short_comp and short_comp.lower() != comp.lower():
+                    employer_patterns.append((comp, _token_boundary_re(short_comp)))
+                for acro in re.findall(r"\(([A-Z]{2,})\)", comp):
+                    employer_patterns.append((comp, _token_boundary_re(acro)))
+            for b in exp.bullets:
+                employment_corpus_parts.append(b if isinstance(b, str) else b.get("text", ""))
+        employment_corpus = " ".join(str(p or "") for p in employment_corpus_parts)
+
+        clauses = _split_clauses(generated_text)
+        for proj in profile.projects:
+            if not isinstance(proj, dict):
+                continue
+            proj_name = str(proj.get("name", "")).strip()
+            repo_url = str(proj.get("repo_url", "")).strip()
+            repo_slug = repo_url.rstrip("/").split("/")[-1] if repo_url else ""
+            proj_label = repo_slug or proj_name or "project"
+
+            # Project attribution identifiers (if present in the same clause, tool is attributed to the project)
+            proj_identifiers: List[str] = []
+            if repo_slug:
+                proj_identifiers.append(repo_slug)
+            if proj_name:
+                first_chunk = re.split(r"\s*[—–-]\s*", proj_name)[0].strip()
+                if first_chunk:
+                    proj_identifiers.append(first_chunk)
+            proj_identifiers.extend([
+                "independent project",
+                "public repository",
+                "github repository",
+                "portfolio project",
+                "personal project",
+            ])
+            proj_id_res = [_token_boundary_re(pid) for pid in proj_identifiers if len(pid) >= 3]
+
+            # Identify tools unique to this project (not in verified employment bullets or core skillsMatrix)
+            project_only_tools: List[str] = []
+            for tech in proj.get("technologies", []) or []:
+                tech_str = str(tech).strip()
+                if len(tech_str) < 3:
+                    continue
+                if not _token_boundary_re(tech_str).search(employment_corpus):
+                    project_only_tools.append(tech_str)
+
+            for tool in project_only_tools:
+                tool_re = _token_boundary_re(tool)
+                flagged = False
+                for clause in clauses:
+                    if not tool_re.search(clause):
+                        continue
+                    has_project_ref = any(pid_re.search(clause) for pid_re in proj_id_res)
+                    if has_project_ref:
+                        continue
+                    for emp_name, emp_re in employer_patterns:
+                        if emp_re.search(clause):
+                            errors.append(
+                                f"Project-only technology '{tool}' (from {proj_label}) misattributed to employer '{emp_name}'."
+                            )
+                            flagged = True
+                            break
+                    if flagged:
+                        break
+
+    return errors
 
 
 def _env_value(name: str) -> str:
@@ -233,6 +472,9 @@ def verify_grounded_text(
             continue
         errors.append(f"Unverified numeric claim '{claim}' not found in candidate profile SSOT.")
 
+    # Fact Judge v2 tiered SSOT allowlist checks (unheld certs, pursuing skills, project attribution)
+    errors.extend(_verify_tiered_allowlist(generated_text, profile, job_text=job_text))
+
     return len(errors) == 0, errors
 
 
@@ -293,6 +535,15 @@ def _profile_summary_payload(profile: CandidateProfile, target_role: str) -> Dic
             f"{m.value} {m.metric} ({m.context})" for m in profile.kpi_metrics
         ],
         "skills": profile.get_skills_flat()[:35],
+        "independent_projects": [
+            {
+                "name": str(p.get("name", "")),
+                "repo_url": str(p.get("repo_url", "")),
+                "technologies": list(p.get("technologies", [])),
+            }
+            for p in profile.projects
+            if isinstance(p, dict)
+        ],
         "experience": [
             {
                 "company": e.get("company", ""),

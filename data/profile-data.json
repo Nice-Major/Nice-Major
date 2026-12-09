@@ -284,8 +284,6 @@
         "Observability Frameworks (Logs, Metrics, Distributed Traces)",
         "AWS CloudWatch, Azure Monitor, Application Insights, Prometheus/Grafana/Loki-Compatible Telemetry",
         "SLI / SLO / SLA Compliance (99.9% Uptime, 99% First-Day L3 Resolution)",
-        "Cisco CyberOps Security Operations (SIEM Log Correlation, SOC Alert Triage, NIST SP 800-61 Incident Response, MITRE ATT&CK & Cyber Kill Chain Mapping)",
-        "Network Intrusion & Packet Analysis (IDS/IPS, Wireshark, tcpdump, NetFlow) & Host-Based Forensics / EDR Telemetry",
         "IAM Access Controls, Zero-Trust & Defense-in-Depth Architecture, Azure Key Vault Secret/Certificate Management, CVSS Vulnerability Checks, Disaster Recovery & Backup Restoration",
         "Architecture Diagrams, SOPs & Operational Runbooks"
       ],
@@ -429,7 +427,7 @@
         "devops": "IT Infrastructure & Operations Engineer",
         "architect": "Enterprise IT Infrastructure Specialist",
         "infra": "IT Operations & Systems Specialist",
-        "support": "IT Operation Specialist"
+        "support": "IT Operations Specialist"
       },
       "bullets": [
         {
@@ -498,5 +496,72 @@
       "Enterprise & Custom Computing Hardware Commerce"
     ],
     "synchronousHours": "Availability by agreement for UK and EMEA business-hour coordination"
+  },
+  "pursuingSkills": [
+    "Wireshark",
+    "tcpdump",
+    "NetFlow",
+    "EDR",
+    "MITRE ATT&CK",
+    "SIEM",
+    "IDS/IPS",
+    "NIST SP 800-61",
+    "Cyber Kill Chain",
+    "SOC Alert Triage"
+  ],
+  "projects": [
+    {
+      "name": "NovaPay — Serverless FinTech Payment Platform & 8-Gate DevSecOps Pipeline",
+      "repo_url": "https://github.com/Nice-Major/NovaPay",
+      "role_context": "Public Engineering Proof Repository (Independent Project)",
+      "description": "Serverless fintech payment platform built with AWS SAM, Lambda, API Gateway, DynamoDB with Point-in-Time Recovery (PITR), and AWS Secrets Manager, secured with GitHub OIDC federation, rootless Docker containers, STRIDE threat modeling, Prometheus telemetry, and an 8-gate automated DevSecOps CI/CD pipeline.",
+      "technologies": [
+        "AWS SAM",
+        "AWS Lambda",
+        "API Gateway",
+        "DynamoDB",
+        "DynamoDB PITR",
+        "Secrets Manager",
+        "GitHub OIDC",
+        "Rootless Docker",
+        "GitHub Actions",
+        "Prometheus",
+        "STRIDE",
+        "DevSecOps CI/CD"
+      ]
+    },
+    {
+      "name": "SRE Observability Assessment — Online Boutique on AKS",
+      "repo_url": "https://github.com/Nice-Major/sre-assessment",
+      "role_context": "Public Engineering Proof Repository (Independent Project)",
+      "description": "End-to-end Site Reliability Engineering observability implementation deploying the Online Boutique microservices workload on Azure Kubernetes Service (AKS) with OpenTelemetry instrumentation and the Elastic Stack for distributed tracing, log aggregation, and service monitoring.",
+      "technologies": [
+        "Elastic Stack",
+        "OpenTelemetry",
+        "Online Boutique",
+        "Azure Kubernetes Service (AKS)",
+        "Kubernetes",
+        "Observability",
+        "Distributed Tracing"
+      ]
+    }
+  ],
+  "fellowshipTrack": {
+    "headline": "Applied AI & Public-Interest Cloud Infrastructure Fellow",
+    "summary": "Cloud, DevSecOps, and AI platform engineer based in Lagos, Nigeria (WAT, UTC+1) with 5+ years of production experience across AWS, Microsoft Azure, Kubernetes, and Azure OpenAI, focused on building reliable, open, and responsible public-interest AI infrastructure across Africa and global remote teams.",
+    "themes": [
+      "Applied AI Infrastructure & Production LLM Orchestration (Azure OpenAI, AKS, Azure AI Foundry)",
+      "Open-Source Cloud-Native Engineering & Reproducible DevSecOps",
+      "Resilient Digital Public Infrastructure & High-Availability Systems (99.9% Uptime SLA)",
+      "Technical Knowledge Transfer, Troubleshooting Guides (TsG) & Builder Enablement"
+    ],
+    "targetPrograms": [
+      "Mozilla Foundation Fellowship",
+      "OpenAI Foundation Fellowship",
+      "Gates Foundation Africa AI Fellows",
+      "African Union Digital & Innovation Fellowship",
+      "Code for Africa Fellowship",
+      "Data.org Capacity Accelerator Network (CAN)"
+    ]
   }
 }

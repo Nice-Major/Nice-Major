@@ -363,7 +363,7 @@ class TestTier1F10OpportunityVerification:
 
     def test_f10_fresh_posting_accepted(self):
         ver_mod = get_module_or_skip("discovery.verifier", "F10", "M3")
-        assert ver_mod.is_fresh_date("2026-11-05", max_days=30) is True
+        assert ver_mod.is_fresh_date("2026-11-05", max_days=30, reference_date="2026-11-07") is True
 
     def test_f10_sha256_deduplication(self):
         ver_mod = get_module_or_skip("discovery.verifier", "F10", "M3")

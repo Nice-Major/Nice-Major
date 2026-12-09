@@ -18,8 +18,10 @@ import os
 import re
 import xml.etree.ElementTree as ET
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
@@ -79,9 +81,13 @@ def extract_profile_target_roles(profile: Any) -> List[str]:
     return titles if titles else list(CANONICAL_TARGET_ROLES)
 
 USER_AGENT: str = "CareerAutomation/1.0 (+https://nice-major.github.io/Nice-Major/; OpportunityDiscovery)"
+DEFAULT_FETCH_TIMEOUT: int = 10
 DEFAULT_MAX_RESPONSE_BYTES = 512 * 1024
+REMOTEOK_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 ARBEITNOW_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 JOBICY_MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+HIMALAYAS_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+WORKINGNOMADS_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 COMPANY_BOARD_MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 MAX_COMPANY_BOARDS_PER_SOURCE = 20
 MAX_GENERIC_RSS_FEEDS = 20
@@ -135,7 +141,8 @@ def load_curated_board_entries(source_id: str) -> List[Dict[str, str]]:
             raise ValueError(f"Company-board catalog entry for '{source_id}' must be an object.")
         board = str(entry.get("board", "")).strip()
         company = str(entry.get("company", "")).strip()
-        if not board or not re.fullmatch(r"[A-Za-z0-9._-]+", board) or not company:
+        board_name = board[3:] if source_id == "lever" and board.casefold().startswith("eu:") else board
+        if not board or not board_name or not re.fullmatch(r"[A-Za-z0-9._-]+", board_name) or not company:
             raise ValueError(f"Invalid board or company name in '{source_id}' company-board catalog.")
         validated.append({"board": board, "company": company})
     return validated
@@ -570,7 +577,7 @@ class BaseSourceAdapter(ABC):
     def fetch_url(
         self,
         url: str,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
         max_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
     ) -> Tuple[int, bytes]:
         """Safely fetch HTTP endpoint using Python standard urllib with legitimate User-Agent."""
@@ -597,7 +604,7 @@ class BaseSourceAdapter(ABC):
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
     ) -> List[JobOpportunity]:
         """Fetches and parses job opportunities from the source."""
         pass
@@ -613,9 +620,13 @@ class RemoteOKAdapter(BaseSourceAdapter):
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
     ) -> List[JobOpportunity]:
-        status, body = self.fetch_url(self.BASE_URL, timeout=timeout)
+        status, body = self.fetch_url(
+            self.BASE_URL,
+            timeout=timeout,
+            max_bytes=REMOTEOK_MAX_RESPONSE_BYTES,
+        )
         if status != 200 or not body:
             return []
 
@@ -661,7 +672,7 @@ class WeWorkRemotelyAdapter(BaseSourceAdapter):
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
     ) -> List[JobOpportunity]:
         opportunities: List[JobOpportunity] = []
         for feed_url in self.FEED_URLS:
@@ -712,64 +723,83 @@ class WeWorkRemotelyAdapter(BaseSourceAdapter):
 
 
 class JobicyAdapter(BaseSourceAdapter):
-    """Adapter for Jobicy public remote jobs API."""
+    """Adapter for Jobicy public remote jobs API with optional multi-tag querying."""
     source_id = "jobicy"
     name = "Jobicy Remote Jobs"
     BASE_URL = "https://jobicy.com/api/jobs"
+    DEFAULT_TAGS: Tuple[str, ...] = ("devops", "cloud", "sysadmin")
+
+    def __init__(self, tags: Optional[Sequence[str]] = None) -> None:
+        self.tags: Tuple[str, ...] = tuple(str(t).strip() for t in (tags or ()) if str(t).strip())
 
     def fetch(
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
+        tags: Optional[Sequence[str]] = None,
     ) -> List[JobOpportunity]:
         count = min(max(limit, 1), 100)
-        status, body = self.fetch_url(
-            f"{self.BASE_URL}?count={count}",
-            timeout=timeout,
-            max_bytes=JOBICY_MAX_RESPONSE_BYTES,
-        )
-        if status != 200 or not body:
-            return []
-        try:
-            data = json.loads(body.decode("utf-8"))
-            jobs = data.get("jobs", []) if isinstance(data, dict) else []
-            if not isinstance(jobs, list):
-                logger.warning("Jobicy response did not contain a jobs list.")
-                return []
-            opportunities: List[JobOpportunity] = []
-            for item in jobs:
-                if not isinstance(item, dict):
+        active_tags = tuple(str(t).strip() for t in tags if str(t).strip()) if tags is not None else self.tags
+        urls = [f"{self.BASE_URL}?count={count}"] + [
+            f"{self.BASE_URL}?count={count}&tag={tag}" for tag in active_tags
+        ]
+
+        opportunities: List[JobOpportunity] = []
+        seen_keys: Set[str] = set()
+        for url in urls:
+            status, body = self.fetch_url(
+                url,
+                timeout=timeout,
+                max_bytes=JOBICY_MAX_RESPONSE_BYTES,
+            )
+            if status != 200 or not body:
+                continue
+            try:
+                data = json.loads(body.decode("utf-8"))
+                jobs = data.get("jobs", []) if isinstance(data, dict) else []
+                if not isinstance(jobs, list):
+                    logger.warning("Jobicy response did not contain a jobs list.")
                     continue
-                geography = str(item.get("jobGeo", "") or "").strip()
-                location = (
-                    f"Remote - {geography}"
-                    if geography and geography.casefold() not in {"remote", "n/a", "not specified"}
-                    else "Remote"
-                )
-                opp = JobOpportunity(
-                    id=str(item.get("id", "")),
-                    title=str(item.get("jobTitle", "")),
-                    company=str(item.get("companyName", "")),
-                    location=location,
-                    description=str(item.get("jobDescription", "")),
-                    url=str(item.get("url", "")),
-                    source=self.source_id,
-                    posted_date=str(
-                        item.get("publishedAt")
-                        or item.get("pubDate")
-                        or item.get("publicationDate")
-                        or ""
-                    ).split("T")[0],
-                    is_remote=True,
-                    salary_range=str(item.get("salaryRange") or item.get("annualSalaryMin") or ""),
-                    raw_data=item,
-                )
-                opportunities.append(opp)
-            return _filter_roles(opportunities, query_roles)[:limit]
-        except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as exc:
-            logger.warning("Jobicy response parsing failed: %s", exc)
-            return []
+                for item in jobs:
+                    if not isinstance(item, dict):
+                        continue
+                    item_id = str(item.get("id", "")).strip()
+                    item_url = str(item.get("url", "")).strip()
+                    dedup_key = item_url.lower() or item_id
+                    if dedup_key and dedup_key in seen_keys:
+                        continue
+                    if dedup_key:
+                        seen_keys.add(dedup_key)
+                    geography = str(item.get("jobGeo", "") or "").strip()
+                    location = (
+                        f"Remote - {geography}"
+                        if geography and geography.casefold() not in {"remote", "n/a", "not specified"}
+                        else "Remote"
+                    )
+                    opp = JobOpportunity(
+                        id=item_id,
+                        title=str(item.get("jobTitle", "")),
+                        company=str(item.get("companyName", "")),
+                        location=location,
+                        description=str(item.get("jobDescription", "")),
+                        url=item_url,
+                        source=self.source_id,
+                        posted_date=str(
+                            item.get("publishedAt")
+                            or item.get("pubDate")
+                            or item.get("publicationDate")
+                            or ""
+                        ).split("T")[0],
+                        is_remote=True,
+                        salary_range=str(item.get("salaryRange") or item.get("annualSalaryMin") or ""),
+                        raw_data=item,
+                    )
+                    opportunities.append(opp)
+            except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                logger.warning("Jobicy response parsing failed: %s", exc)
+                continue
+        return _filter_roles(opportunities, query_roles)[:limit]
 
 
 class RemotiveAdapter(BaseSourceAdapter):
@@ -782,7 +812,7 @@ class RemotiveAdapter(BaseSourceAdapter):
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
     ) -> List[JobOpportunity]:
         status, body = self.fetch_url(self.BASE_URL, timeout=timeout)
         if status != 200 or not body:
@@ -815,46 +845,234 @@ class RemotiveAdapter(BaseSourceAdapter):
 
 
 class ArbeitnowAdapter(BaseSourceAdapter):
-    """Adapter for Arbeitnow's public job-board API."""
+    """Adapter for Arbeitnow's public job-board API with 3-page pagination."""
     source_id = "arbeitnow"
     name = "Arbeitnow Job Board"
     BASE_URL = "https://www.arbeitnow.com/api/job-board-api"
+    MAX_PAGES: int = 3
 
     def fetch(
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
+        max_pages: int = MAX_PAGES,
     ) -> List[JobOpportunity]:
+        opportunities: List[JobOpportunity] = []
+        seen_keys: Set[str] = set()
+        pages_to_fetch = max(1, int(max_pages))
+
+        for page in range(1, pages_to_fetch + 1):
+            url = self.BASE_URL if page == 1 else f"{self.BASE_URL}?page={page}"
+            status, body = self.fetch_url(
+                url,
+                timeout=timeout,
+                max_bytes=ARBEITNOW_MAX_RESPONSE_BYTES,
+            )
+            if status != 200 or not body:
+                break
+            try:
+                payload = json.loads(body.decode("utf-8"))
+                jobs = payload.get("data", []) if isinstance(payload, dict) else []
+                if not isinstance(jobs, list) or not jobs:
+                    break
+                for item in jobs:
+                    if not isinstance(item, dict):
+                        continue
+                    slug = str(item.get("slug", "")).strip()
+                    item_url = str(item.get("url", "")).strip()
+                    dedup_key = item_url.lower() or slug
+                    if dedup_key and dedup_key in seen_keys:
+                        continue
+                    if dedup_key:
+                        seen_keys.add(dedup_key)
+                    opportunities.append(JobOpportunity(
+                        id=slug,
+                        title=str(item.get("title", "")),
+                        company=str(item.get("company_name", "")),
+                        location=str(item.get("location", "")),
+                        description=str(item.get("description", "")),
+                        url=item_url,
+                        source=self.source_id,
+                        posted_date=str(item.get("created_at", ""))[:10],
+                        is_remote=bool(item.get("remote", False)),
+                        tags=[str(tag) for tag in item.get("tags", [])],
+                        raw_data=item,
+                    ))
+                links = payload.get("links") if isinstance(payload, dict) else None
+                has_next = isinstance(links, dict) and bool(links.get("next"))
+                if not has_next and len(jobs) < 100:
+                    break
+            except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                logger.warning("Arbeitnow response parsing failed on page %d: %s", page, exc)
+                break
+
+        return _filter_roles(opportunities, query_roles)[:limit]
+
+
+def _normalize_adapter_date(value: Any) -> str:
+    if value is None or value == "":
+        return ""
+    if isinstance(value, (int, float)) or (isinstance(value, str) and value.strip().isdigit()):
+        try:
+            num = float(value)
+            if num > 1e11:
+                num = num / 1000.0
+            if num > 0:
+                return datetime.fromtimestamp(num, tz=timezone.utc).strftime("%Y-%m-%d")
+        except (ValueError, OSError, OverflowError):
+            return ""
+    text = str(value).strip()
+    if "T" in text:
+        text = text.split("T", 1)[0]
+    return text[:10]
+
+
+def _strip_html_tags(value: Any) -> str:
+    if not value:
+        return ""
+    decoded = unescape(str(value))
+    cleaned = re.sub(r"<[^>]+>", " ", decoded)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+class HimalayasAdapter(BaseSourceAdapter):
+    """Zero-cost adapter for Himalayas public remote jobs API."""
+    source_id = "himalayas"
+    name = "Himalayas Remote Jobs"
+    BASE_URL = "https://himalayas.app/jobs/api"
+
+    def fetch(
+        self,
+        query_roles: Optional[List[str]] = None,
+        limit: int = 20,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
+    ) -> List[JobOpportunity]:
+        fetch_limit = min(max(limit, 50), 100)
         status, body = self.fetch_url(
-            self.BASE_URL,
+            f"{self.BASE_URL}?limit={fetch_limit}&offset=0",
             timeout=timeout,
-            max_bytes=ARBEITNOW_MAX_RESPONSE_BYTES,
+            max_bytes=HIMALAYAS_MAX_RESPONSE_BYTES,
         )
         if status != 200 or not body:
             return []
         try:
-            jobs = json.loads(body.decode("utf-8")).get("data", [])
-            opportunities = []
+            payload = json.loads(body.decode("utf-8"))
+            jobs = payload.get("jobs", []) if isinstance(payload, dict) else []
+            if not isinstance(jobs, list):
+                return []
+            opportunities: List[JobOpportunity] = []
             for item in jobs:
                 if not isinstance(item, dict):
                     continue
+                loc_restrictions = item.get("locationRestrictions") or []
+                if isinstance(loc_restrictions, list):
+                    clean_locs = [str(loc).strip() for loc in loc_restrictions if str(loc).strip()]
+                elif isinstance(loc_restrictions, str) and loc_restrictions.strip():
+                    clean_locs = [loc_restrictions.strip()]
+                else:
+                    clean_locs = []
+                location = f"Remote - {', '.join(clean_locs)}" if clean_locs else "Remote - Worldwide"
+
+                raw_tags: List[str] = []
+                for field_name in ("categories", "parentCategories"):
+                    vals = item.get(field_name)
+                    if isinstance(vals, list):
+                        raw_tags.extend(str(v).strip() for v in vals if str(v).strip())
+
+                min_sal = item.get("minSalary")
+                max_sal = item.get("maxSalary")
+                currency = str(item.get("currency") or "").strip()
+                salary_range = ""
+                if min_sal and max_sal:
+                    salary_range = f"{currency} {min_sal}-{max_sal}".strip()
+                elif min_sal:
+                    salary_range = f"{currency} {min_sal}+".strip()
+
                 opportunities.append(JobOpportunity(
-                    id=str(item.get("slug", "")),
+                    id=str(item.get("guid") or item.get("id") or ""),
                     title=str(item.get("title", "")),
-                    company=str(item.get("company_name", "")),
-                    location=str(item.get("location", "")),
-                    description=str(item.get("description", "")),
-                    url=str(item.get("url", "")),
+                    company=str(item.get("companyName", "")),
+                    location=location,
+                    description=_strip_html_tags(item.get("description") or item.get("excerpt") or ""),
+                    url=str(item.get("applicationLink") or item.get("url") or item.get("guid") or ""),
                     source=self.source_id,
-                    posted_date=str(item.get("created_at", ""))[:10],
-                    is_remote=bool(item.get("remote", False)),
-                    tags=[str(tag) for tag in item.get("tags", [])],
+                    posted_date=_normalize_adapter_date(item.get("pubDate") or item.get("publishedAt")),
+                    is_remote=True,
+                    salary_range=salary_range,
+                    tags=raw_tags,
                     raw_data=item,
                 ))
             return _filter_roles(opportunities, query_roles)[:limit]
         except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as exc:
-            logger.warning("Arbeitnow response parsing failed: %s", exc)
+            logger.warning("Himalayas response parsing failed: %s", exc)
+            return []
+
+
+class WorkingNomadsAdapter(BaseSourceAdapter):
+    """Zero-cost adapter for Working Nomads public exposed jobs JSON API."""
+    source_id = "workingnomads"
+    name = "Working Nomads Remote Jobs"
+    BASE_URL = "https://www.workingnomads.com/api/exposed_jobs/"
+
+    def fetch(
+        self,
+        query_roles: Optional[List[str]] = None,
+        limit: int = 20,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
+    ) -> List[JobOpportunity]:
+        status, body = self.fetch_url(
+            self.BASE_URL,
+            timeout=timeout,
+            max_bytes=WORKINGNOMADS_MAX_RESPONSE_BYTES,
+        )
+        if status != 200 or not body:
+            return []
+        try:
+            payload = json.loads(body.decode("utf-8"))
+            jobs = payload if isinstance(payload, list) else (payload.get("jobs", []) if isinstance(payload, dict) else [])
+            if not isinstance(jobs, list):
+                return []
+            opportunities: List[JobOpportunity] = []
+            for item in jobs:
+                if not isinstance(item, dict):
+                    continue
+                raw_loc = str(item.get("location") or "").strip()
+                if not raw_loc or raw_loc.casefold() in {"anywhere", "worldwide", "remote", "global"}:
+                    location = "Remote - Worldwide"
+                elif re.search(r"\bremote\b", raw_loc, re.IGNORECASE):
+                    location = raw_loc
+                else:
+                    location = f"Remote - {raw_loc}"
+
+                raw_tags_val = item.get("tags", [])
+                if isinstance(raw_tags_val, str):
+                    tags = [t.strip() for t in raw_tags_val.split(",") if t.strip()]
+                elif isinstance(raw_tags_val, list):
+                    tags = [str(t).strip() for t in raw_tags_val if str(t).strip()]
+                else:
+                    tags = []
+                cat_name = str(item.get("category_name") or "").strip()
+                if cat_name:
+                    tags.append(cat_name)
+
+                url_val = str(item.get("url") or "").strip()
+                opportunities.append(JobOpportunity(
+                    id=str(item.get("id") or hashlib.sha256(url_val.encode("utf-8")).hexdigest()[:16]),
+                    title=str(item.get("title", "")),
+                    company=str(item.get("company_name", "")),
+                    location=location,
+                    description=_strip_html_tags(item.get("description") or ""),
+                    url=url_val,
+                    source=self.source_id,
+                    posted_date=_normalize_adapter_date(item.get("pub_date")),
+                    is_remote=True,
+                    tags=tags,
+                    raw_data=item,
+                ))
+            return _filter_roles(opportunities, query_roles)[:limit]
+        except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            logger.warning("WorkingNomads response parsing failed: %s", exc)
             return []
 
 
@@ -1053,7 +1271,7 @@ class RssFeedAdapter(BaseSourceAdapter):
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
     ) -> List[JobOpportunity]:
         if limit <= 0 or not self.feed_urls:
             return []
@@ -1133,7 +1351,7 @@ class CompanyCareerPageAdapter(BaseSourceAdapter):
         self,
         query_roles: Optional[List[str]] = None,
         limit: int = 20,
-        timeout: int = 5,
+        timeout: int = DEFAULT_FETCH_TIMEOUT,
     ) -> List[JobOpportunity]:
         if not self.page_url:
             return []
@@ -1199,9 +1417,11 @@ class AdapterRegistry:
         self.register(SyntheticSourceAdapter())
         self.register(RemoteOKAdapter())
         self.register(WeWorkRemotelyAdapter())
-        self.register(JobicyAdapter())
+        self.register(JobicyAdapter(tags=JobicyAdapter.DEFAULT_TAGS))
         self.register(RemotiveAdapter())
         self.register(ArbeitnowAdapter())
+        self.register(HimalayasAdapter())
+        self.register(WorkingNomadsAdapter())
         self.register(RssFeedAdapter())
         self.register(CompanyBoardAdapter("greenhouse", "Greenhouse Public Job Boards", "GREENHOUSE_BOARD_TOKENS"))
         self.register(CompanyBoardAdapter("lever", "Lever Public Job Boards", "LEVER_SITE_NAMES"))
@@ -1223,6 +1443,7 @@ class AdapterRegistry:
         return list(self._adapters.keys())
 
 
+SourceRegistry = AdapterRegistry
 registry = AdapterRegistry()
 
 
@@ -1302,15 +1523,28 @@ def fetch_opportunities(
     ats_adapters = [a for a in adapters_to_use if a.source_id in ats_provider_set]
 
     non_ats_collected: List[JobOpportunity] = []
-    for adapter in non_ats_adapters:
-        try:
-            found = adapter.fetch(query_roles=roles_to_query, limit=limit)
-            normalized_source = normalize_opportunities(found)
-            source_batches.append(normalized_source)
-            non_ats_collected.extend(normalized_source)
-            logger.info("Discovery source %s returned %d valid postings.", adapter.source_id, len(normalized_source))
-        except Exception as e:
-            logger.warning(f"Adapter '{adapter.name}' failed during fetch: {e}")
+    if non_ats_adapters:
+        def _fetch_non_ats(adapter: BaseSourceAdapter) -> List[JobOpportunity]:
+            try:
+                found = adapter.fetch(query_roles=roles_to_query, limit=limit)
+                normalized_source = normalize_opportunities(found)
+                logger.info(
+                    "Discovery source %s returned %d valid postings.",
+                    adapter.source_id,
+                    len(normalized_source),
+                )
+                return normalized_source
+            except Exception as e:
+                logger.warning(f"Adapter '{getattr(adapter, 'name', adapter.source_id)}' failed during fetch: {e}")
+                return []
+
+        max_workers = min(8, len(non_ats_adapters))
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = [pool.submit(_fetch_non_ats, adapter) for adapter in non_ats_adapters]
+            for fut in futures:
+                normalized_source = fut.result()
+                source_batches.append(normalized_source)
+                non_ats_collected.extend(normalized_source)
 
     if ats_adapters and ats_discovery_enabled:
         configured_ats_env = _source_setting("ATS_PROVIDERS")

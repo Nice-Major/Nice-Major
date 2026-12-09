@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
-  "lastReviewed": "2026-11-17",
+  "lastReviewed": "2026-12-09",
   "sources": {
     "greenhouse": [
       {
         "board": "gitlab",
         "company": "GitLab",
         "careersUrl": "https://boards.greenhouse.io/gitlab",
-        "fit": "Cloud platform, infrastructure, DevOps, and support roles"
+        "fit": "Global remote cloud platform, infrastructure, DevOps, and support roles"
       },
       {
         "board": "grafanalabs",
         "company": "Grafana Labs",
         "careersUrl": "https://boards.greenhouse.io/grafanalabs",
-        "fit": "Cloud observability, platform, and infrastructure roles"
+        "fit": "EMEA/global remote observability, platform, and infrastructure roles"
       },
       {
         "board": "elastic",
         "company": "Elastic",
         "careersUrl": "https://boards.greenhouse.io/elastic",
-        "fit": "Cloud, platform, infrastructure, and technical support roles"
+        "fit": "Distributed cloud, platform, infrastructure, and technical support roles"
       },
       {
         "board": "canonical",
         "company": "Canonical",
         "careersUrl": "https://boards.greenhouse.io/canonical",
-        "fit": "Linux, cloud infrastructure, systems, and support roles"
+        "fit": "Global/EMEA remote Linux, cloud infrastructure, systems, and support roles"
       },
       {
         "board": "mongodb",
@@ -56,6 +56,24 @@
         "company": "LaunchDarkly",
         "careersUrl": "https://boards.greenhouse.io/launchdarkly",
         "fit": "Cloud engineering, infrastructure, and security roles"
+      },
+      {
+        "board": "cloudflare",
+        "company": "Cloudflare",
+        "careersUrl": "https://boards.greenhouse.io/cloudflare",
+        "fit": "EMEA and global edge cloud, SRE, infrastructure, and network roles"
+      },
+      {
+        "board": "snyk",
+        "company": "Snyk",
+        "careersUrl": "https://boards.greenhouse.io/snyk",
+        "fit": "EMEA/global DevSecOps, cloud security, and platform engineering roles"
+      },
+      {
+        "board": "circleci",
+        "company": "CircleCI",
+        "careersUrl": "https://boards.greenhouse.io/circleci",
+        "fit": "Remote-first CI/CD, DevOps, and cloud reliability engineering roles"
       }
     ],
     "ashby": [
@@ -69,7 +87,7 @@
         "board": "supabase",
         "company": "Supabase",
         "careersUrl": "https://jobs.ashbyhq.com/supabase",
-        "fit": "Cloud platform, infrastructure, and support roles"
+        "fit": "Global remote cloud platform, infrastructure, and support roles"
       },
       {
         "board": "temporal",
@@ -81,7 +99,7 @@
         "board": "posthog",
         "company": "PostHog",
         "careersUrl": "https://jobs.ashbyhq.com/posthog",
-        "fit": "Site reliability and technical support roles"
+        "fit": "Global remote site reliability, platform, and technical support roles"
       },
       {
         "board": "airbyte",
@@ -93,7 +111,7 @@
         "board": "modal",
         "company": "Modal",
         "careersUrl": "https://jobs.ashbyhq.com/modal",
-        "fit": "Cloud systems, platform, and infrastructure roles"
+        "fit": "Cloud systems, AI infrastructure, and platform roles"
       },
       {
         "board": "replit",
@@ -105,12 +123,124 @@
         "board": "linear",
         "company": "Linear",
         "careersUrl": "https://jobs.ashbyhq.com/linear",
-        "fit": "Technical support opportunities, including APAC postings"
+        "fit": "EMEA/global remote infrastructure and technical support roles"
+      },
+      {
+        "board": "deel",
+        "company": "Deel",
+        "careersUrl": "https://jobs.ashbyhq.com/deel",
+        "fit": "Global remote cloud, DevOps, IT administration, and security roles"
+      },
+      {
+        "board": "render",
+        "company": "Render",
+        "careersUrl": "https://jobs.ashbyhq.com/render",
+        "fit": "Remote cloud infrastructure, Kubernetes, and reliability roles"
       }
     ],
-    "lever": [],
-    "smartrecruiters": [],
-    "workable": [],
-    "personio": []
+    "lever": [
+      {
+        "board": "eu:mistral",
+        "company": "Mistral AI",
+        "careersUrl": "https://jobs.eu.lever.co/mistral",
+        "fit": "EMEA AI infrastructure, cloud platform, and reliability engineering roles"
+      },
+      {
+        "board": "spotify",
+        "company": "Spotify",
+        "careersUrl": "https://jobs.lever.co/spotify",
+        "fit": "EMEA/global cloud platform, infrastructure, and SRE roles"
+      },
+      {
+        "board": "andela",
+        "company": "Andela",
+        "careersUrl": "https://jobs.lever.co/andela",
+        "fit": "Africa/Nigeria-friendly global remote cloud, DevOps, and platform roles"
+      },
+      {
+        "board": "vimeo",
+        "company": "Vimeo",
+        "careersUrl": "https://jobs.lever.co/vimeo",
+        "fit": "EMEA and distributed cloud infrastructure and DevOps roles"
+      }
+    ],
+    "smartrecruiters": [
+      {
+        "board": "Wise",
+        "company": "Wise",
+        "careersUrl": "https://jobs.smartrecruiters.com/Wise",
+        "fit": "EMEA/UK visa-sponsored cloud platform, SRE, and DevOps roles"
+      },
+      {
+        "board": "Devoteam",
+        "company": "Devoteam",
+        "careersUrl": "https://jobs.smartrecruiters.com/Devoteam",
+        "fit": "EMEA cloud architecture (AWS/Azure), DevOps, and consulting roles"
+      },
+      {
+        "board": "Equinix",
+        "company": "Equinix",
+        "careersUrl": "https://jobs.smartrecruiters.com/Equinix",
+        "fit": "EMEA/Africa cloud infrastructure, network, and platform roles"
+      },
+      {
+        "board": "PublicisSapient",
+        "company": "Publicis Sapient",
+        "careersUrl": "https://jobs.smartrecruiters.com/PublicisSapient",
+        "fit": "EMEA cloud engineering, DevSecOps, and solutions architecture roles"
+      }
+    ],
+    "workable": [
+      {
+        "board": "testgorilla",
+        "company": "TestGorilla",
+        "careersUrl": "https://apply.workable.com/testgorilla",
+        "fit": "Global remote DevOps, cloud infrastructure, and engineering roles"
+      },
+      {
+        "board": "hotjar",
+        "company": "Hotjar",
+        "careersUrl": "https://apply.workable.com/hotjar",
+        "fit": "EMEA remote-first SRE, cloud platform, and security roles"
+      },
+      {
+        "board": "doist",
+        "company": "Doist",
+        "careersUrl": "https://apply.workable.com/doist",
+        "fit": "Global asynchronous remote infrastructure and backend reliability roles"
+      },
+      {
+        "board": "safetywing",
+        "company": "SafetyWing",
+        "careersUrl": "https://apply.workable.com/safetywing",
+        "fit": "Global remote cloud engineering, DevOps, and IT operations roles"
+      }
+    ],
+    "personio": [
+      {
+        "board": "personio",
+        "company": "Personio",
+        "careersUrl": "https://personio.jobs.personio.com",
+        "fit": "EMEA/EU visa-sponsored cloud platform, SRE, and IT systems roles"
+      },
+      {
+        "board": "celonis",
+        "company": "Celonis",
+        "careersUrl": "https://celonis.jobs.personio.com",
+        "fit": "EMEA cloud infrastructure, Kubernetes, and DevSecOps roles"
+      },
+      {
+        "board": "sennder",
+        "company": "sennder",
+        "careersUrl": "https://sennder.jobs.personio.com",
+        "fit": "EMEA/Berlin cloud platform, AWS, and SRE roles with visa support"
+      },
+      {
+        "board": "forto",
+        "company": "Forto",
+        "careersUrl": "https://forto.jobs.personio.com",
+        "fit": "EMEA remote-friendly cloud infrastructure and DevOps roles"
+      }
+    ]
   }
 }

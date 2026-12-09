@@ -185,6 +185,29 @@ def _word_match(token: str, haystack: str) -> bool:
     return token in haystack
 
 
+_NON_TECH_TITLE_BLOCKLIST_RE = re.compile(
+    r"\b(?:sales|account executive|business development|bdr|sdr|marketing|marketer|"
+    r"recruiter|recruiting|talent acquisition|human resources|hr|people ops|people operations|"
+    r"copywriter|content writer|office manager|executive assistant|legal|counsel|attorney|"
+    r"accountant|accounting|payroll|finance|customer success|social media|brand manager|"
+    r"public relations)\b",
+    flags=re.IGNORECASE,
+)
+
+_AMBIGUOUS_BARE_TERMS = frozenset({"support", "system", "systems", "platform", "administrator", "specialist"})
+
+_TECH_QUALIFIER_TERMS = (
+    "cloud", "technical", "l3", "it", "devops", "devsecops", "linux", "windows",
+    "ai", "ml", "mlops", "data", "infrastructure", "kubernetes", "k8s", "production",
+    "sre", "site reliability", "security", "network", "server", "aws", "azure",
+    "application", "service desk", "help desk", "desktop", "systems",
+)
+
+
+def _has_tech_qualifier(title_lower: str) -> bool:
+    return any(_word_match(q, title_lower) for q in _TECH_QUALIFIER_TERMS)
+
+
 def filter_role_matches(
     opportunities: List[JobOpportunity],
     query_roles: Optional[Sequence[str]],
@@ -193,11 +216,14 @@ def filter_role_matches(
     Filters postings against configured role titles.
     Supports both canonical Cloud/DevOps/Infra/Support role keyword groups AND
     arbitrary custom user role titles (e.g., 'AI Fellow', 'Security Engineer').
+    Tightly requires tech qualifiers for bare single words ('support', 'system',
+    'platform', 'administrator', 'specialist') and rejects non-tech noise titles.
     """
     if not query_roles:
         return opportunities
 
-    canonical_terms = set()
+    strong_canonical_terms = set()
+    ambiguous_canonical_terms = set()
     custom_role_clauses: List[Tuple[str, List[str]]] = []
 
     for raw_role in query_roles:
@@ -208,16 +234,19 @@ def filter_role_matches(
         matched_canonical = False
 
         if any(k in normalized for k in ("devops", "dev(sec)ops", "devsecops", "site reliability", "sre", "platform engineer")):
-            canonical_terms.update(("devops", "devsecops", "platform", "site reliability", "sre"))
+            strong_canonical_terms.update(("devops", "devsecops", "site reliability", "sre", "platform engineer", "kubernetes", "mlops", "production engineer"))
+            ambiguous_canonical_terms.add("platform")
             matched_canonical = True
         if "cloud" in normalized:
-            canonical_terms.add("cloud")
+            strong_canonical_terms.add("cloud")
             matched_canonical = True
         if any(k in normalized for k in ("system", "infrastructure", "linux")):
-            canonical_terms.update(("system", "infrastructure", "administrator", "linux"))
+            strong_canonical_terms.update(("infrastructure", "linux", "sysadmin"))
+            ambiguous_canonical_terms.update(("system", "administrator"))
             matched_canonical = True
         if any(k in normalized for k in ("support", "specialist", "it administrator")):
-            canonical_terms.update(("support", "specialist", "it administrator"))
+            strong_canonical_terms.update(("it administrator", "it specialist", "technical support", "cloud support", "application support", "service desk"))
+            ambiguous_canonical_terms.update(("support", "specialist"))
             matched_canonical = True
 
         if not matched_canonical:
@@ -227,22 +256,34 @@ def filter_role_matches(
             if tokens:
                 custom_role_clauses.append((normalized, tokens))
 
-    if not canonical_terms and not custom_role_clauses:
+    if not strong_canonical_terms and not ambiguous_canonical_terms and not custom_role_clauses:
         return opportunities
 
     matched: List[JobOpportunity] = []
     for opp in opportunities:
-        haystack = f"{opp.title} {' '.join(opp.tags)}".casefold()
-        hit = False
-        for term in canonical_terms:
-            if _word_match(term, haystack):
-                hit = True
-                break
-        if not hit:
-            for full_phrase, tokens in custom_role_clauses:
-                if full_phrase in haystack or all(_word_match(tok, haystack) for tok in tokens):
-                    hit = True
-                    break
+        title_lower = str(opp.title or "").casefold()
+        haystack = f"{title_lower} {' '.join(opp.tags)}".casefold()
+
+        # Check custom clauses first (explicit user-requested custom roles)
+        custom_hit = any(
+            full_phrase in haystack or all(_word_match(tok, haystack) for tok in tokens)
+            for full_phrase, tokens in custom_role_clauses
+        )
+        if custom_hit:
+            matched.append(opp)
+            continue
+
+        # Reject non-tech business/HR/Sales/Marketing noise titles for canonical tech searches
+        if _NON_TECH_TITLE_BLOCKLIST_RE.search(title_lower):
+            continue
+
+        hit = any(_word_match(term, haystack) for term in strong_canonical_terms)
+        if not hit and ambiguous_canonical_terms:
+            # Bare single words ('support', 'system', 'platform', 'administrator', 'specialist')
+            # must be paired with an explicit technical qualifier in the title.
+            if _has_tech_qualifier(title_lower):
+                hit = any(_word_match(term, title_lower) for term in ambiguous_canonical_terms)
+
         if hit:
             matched.append(opp)
     return matched

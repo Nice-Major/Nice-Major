@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "last_verified": "2026-12-09",
+  "notes": "Two-tier zero-hallucination AI Fellowship & Public-Interest Technology discovery registry. All URLs, deadlines, tracks, and eligibility rules were live-verified on 2026-12-09.",
+  "eligibility_policy": {
+    "candidate_location": "Lagos State, Nigeria (WAT, UTC+1)",
+    "allowed_locations": [
+      "Nigeria",
+      "Lagos",
+      "Abuja",
+      "Sub-Saharan Africa",
+      "Africa Regional",
+      "Pan-African",
+      "Global Remote",
+      "Worldwide",
+      "Visa Sponsored"
+    ],
+    "hard_reject_rules": [
+      "US/UK/Canada work authorization required without visa sponsorship and without Nigeria/Africa/Global inclusion (e.g., Anthropic Fellows)",
+      "PhD required / doctoral-only / university faculty-only (e.g., Schmidt Sciences Faculty Fellows)"
+    ]
+  },
+  "alert_milestones_days": [30, 14, 7],
+  "tier_a_feeds": [
+    {
+      "id": "gates_foundation_workday",
+      "name": "Gates Foundation Workday Careers (CXS JSON)",
+      "type": "workday_cxs",
+      "organization": "Gates Foundation",
+      "endpoint": "https://gatesfoundation.wd1.myworkdayjobs.com/wday/cxs/gatesfoundation/Gates/jobs",
+      "portal_base_url": "https://gatesfoundation.wd1.myworkdayjobs.com/en-US/Gates",
+      "search_queries": [
+        "AI Fellow",
+        "Fellow",
+        "Artificial Intelligence"
+      ],
+      "limit": 20,
+      "enabled": true
+    },
+    {
+      "id": "reliefweb_v2_jobs",
+      "name": "ReliefWeb API v2 Jobs (Humanitarian & Digital Public Goods)",
+      "type": "reliefweb_v2",
+      "organization": "ReliefWeb (OCHA)",
+      "endpoint": "https://api.reliefweb.int/v2/jobs",
+      "appname_env": "RELIEFWEB_APPNAME",
+      "default_appname": "career-platform-v2",
+      "search_query": "(AI OR cloud OR digital OR data) AND (fellow OR fellowship OR specialist OR consultant)",
+      "countries": [
+        "Nigeria",
+        "Kenya",
+        "South Africa",
+        "Ghana",
+        "Rwanda"
+      ],
+      "limit": 25,
+      "enabled": true
+    },
+    {
+      "id": "opportunities_for_africans_rss",
+      "name": "Opportunities for Africans RSS Feed",
+      "type": "rss",
+      "organization": "Opportunities for Africans",
+      "url": "https://www.opportunitiesforafricans.com/feed/",
+      "require_tech_and_fellowship_filter": true,
+      "enabled": true
+    },
+    {
+      "id": "untalent_rss",
+      "name": "UN Talent Jobs RSS Feed",
+      "type": "rss",
+      "organization": "UN Talent",
+      "url": "https://untalent.org/jobs/rss",
+      "require_tech_and_fellowship_filter": true,
+      "enabled": true
+    },
+    {
+      "id": "mozilla_foundation_greenhouse",
+      "name": "Mozilla Foundation Public Careers Board",
+      "type": "ats_greenhouse",
+      "organization": "Mozilla Foundation",
+      "endpoint": "https://boards-api.greenhouse.io/v1/boards/mozillafoundation/jobs?content=true",
+      "require_fellowship_filter": true,
+      "enabled": true
+    }
+  ],
+  "tier_b_watchlist": [
+    {
+      "slug": "mozilla_foundation_fellowship_2027",
+      "title": "Mozilla Foundation Fellowship (2027-2028 Cohort)",
+      "organization": "Mozilla Foundation",
+      "url": "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
+      "program_root_url": "https://foundation.mozilla.org/en/what-we-fund/fellowships/",
+      "apply_url": "https://mzl.la/fellowshipsLOI",
+      "rfp_url": "https://assets.mofoprod.net/network/documents/PUBLIC_2027_2028_Fellowship_RFP-3.pdf",
+      "faq_url": "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/faqs/",
+      "deadline": "2026-12-17",
+      "deadline_detail": "December 17, 2026 at 11:59 PM PST (UTC-8) / December 18, 2026 at 08:59 AM WAT",
+      "timeline": {
+        "loi_deadline": "2026-12-17",
+        "full_application_invite": "2027-02-16",
+        "full_application_deadline": "2027-03-12",
+        "final_notification": "2027-04-30",
+        "fellowship_period": "June 1, 2027 – May 31, 2028 (12 months)"
+      },
+      "location": "Global Remote (Track I Embedded includes Slum & Rural Health Initiative in Nigeria; Track II Independent worldwide)",
+      "eligibility": "Global individuals only (no teams). No US citizenship, permanent residency, or US work authorization required. Must be legally able to receive grant funding from a US 501(c)(3) into a personal USD-capable bank account. Primarily technical public-benefit projects. Concurrent employment is permitted if project commitments are met.",
+      "summary": "12-month fellowship awarding 10 Fellowships for 2027-2028 across Track I Embedded ($100,000 USD: $75,000 stipend + $25,000 project budget, including Nigeria host Slum & Rural Health Initiative on community-owned governance/consent/privacy tooling for African mental health AI data) and Track II Independent ($125,000 USD: $100,000 stipend + $25,000 project budget across Sovereign AI & public infrastructure, shared security/audit tools for small orgs, raising p(bloom), and hard infrastructure).",
+      "tracks": [
+        {
+          "name": "Track I: Embedded Fellows",
+          "funding": "$100,000 USD ($75,000 stipend + $25,000 project budget)",
+          "nigeria_host": "Slum & Rural Health Initiative (Nigeria) — community-owned tools for governance, consent, privacy, and benefit-sharing around African mental health data used in AI",
+          "other_hosts": [
+            "BASAibu (Indonesia)",
+            "Fundación Kamanau (Chile)",
+            "LAS Art Foundation (Germany)",
+            "Quantum Village (United States)"
+          ]
+        },
+        {
+          "name": "Track II: Independent Fellows",
+          "funding": "$125,000 USD ($100,000 stipend + $25,000 project budget)",
+          "priority_focus_areas": [
+            "Sovereign AI, public infrastructure, and maintenance",
+            "Shared security and audit tools for small organizations (public library model)",
+            "Raising p(bloom)",
+            "Hard infrastructure: compute, energy, quantum, and the extremes",
+            "Neurotech, biotech, and physical AI",
+            "Business models for a post-agentic web",
+            "Creative Advocacy (1 reserved spot) / Wildcard"
+          ]
+        }
+      ],
+      "portal_prompts": [
+        "Track Selection (Track I Embedded vs. Track II Independent) & Host Organization / Primary Issue Area",
+        "Builder Profile Public Link (repo, demo, dataset, or deployment) + GitHub URL + Portfolio URL",
+        "Proposed Project Title, Project Summary & Your One-Liner",
+        "Target Users & Traction to Date",
+        "Primary Project Output(s) & Project Stage",
+        "Project Impact & Disruption (what changes in the field and who is most disrupted)",
+        "Project Milestones (12-month quarterly timeline: June 1, 2027 – May 31, 2028)",
+        "Charitable Purpose & Public Benefit beyond direct users",
+        "How do you plan to work in the open? (open-source code, educational materials, public workshops)",
+        "Most Relevant Professional Experience (2-3 high-impact examples) & Technical Expertise",
+        "Your Role in the Field & What's Next after the Fellowship",
+        "Fellowship Motivation (top 3 selections) & AI Tools Disclosure"
+      ],
+      "tags": [
+        "ai",
+        "open-source",
+        "public-infrastructure",
+        "sovereign-ai",
+        "nigeria",
+        "global-remote",
+        "urgent"
+      ]
+    },
+    {
+      "slug": "openai_foundation_fellowship_2027",
+      "title": "OpenAI Foundation Fellowship (Inaugural Cohort)",
+      "organization": "OpenAI Foundation",
+      "url": "https://fellowship.sites.openaifoundation.org/",
+      "apply_url": "https://fellowship.sites.openaifoundation.org/",
+      "faq_url": "https://fellowship.sites.openaifoundation.org/faq",
+      "open_date": "2026-12-03",
+      "deadline": "2027-01-06",
+      "deadline_detail": "January 6, 2027 at 11:59 PM PST (UTC-8) / January 7, 2027 at 08:59 AM WAT",
+      "timeline": {
+        "applications_open": "2026-12-03",
+        "application_deadline": "2027-01-06",
+        "duration": "2 years (Full-time paid employment with host nonprofit)"
+      },
+      "location": "Nigeria & Global Host Countries (work authorization required in placement country; no visa sponsorship — Nigeria is an official host country)",
+      "eligibility": "At least 2 years of relevant professional software engineering and applied AI experience. Must hold existing legal work authorization in a participating host country (host organizations do not sponsor Fellowship visas). Nigeria is an active participating host country.",
+      "summary": "Paid two-year full-time fellowship embedding software and AI engineers inside leading global social-impact nonprofits, paired with OpenAI technical mentorship, a global cohort, and OpenAI API credits (model-agnostic: Fellows may work with any model). Verified Nigeria-linked hosts include Clinton Health Access Initiative (CHAI), GiveDirectly, Jacaranda Health, and Reach Digital Health.",
+      "nigeria_hosts": [
+        {
+          "name": "Clinton Health Access Initiative (CHAI)",
+          "work_locations": "Kenya, Rwanda, Nigeria, Senegal, South Africa, Indonesia, United States",
+          "focus": "Helping ministries query data, forecast supply needs, and analyze budgets to direct scarce public health resources."
+        },
+        {
+          "name": "GiveDirectly",
+          "work_locations": "United States, United Kingdom, Kenya, Malawi, Mozambique, Rwanda, Uganda, South Africa, Nigeria",
+          "focus": "Targeting cash transfers to communities in greatest need and piloting LLMs to amplify program impact."
+        },
+        {
+          "name": "Jacaranda Health",
+          "work_locations": "Kenya, Ghana, Tanzania, Nigeria",
+          "focus": "AI-enabled maternal and newborn health messaging and care support tools."
+        },
+        {
+          "name": "Reach Digital Health",
+          "work_locations": "South Africa (piloting AI assistants in Nigeria)",
+          "focus": "Mobile health messaging and AI assistants helping frontline health workers retrieve clinical guidance."
+        }
+      ],
+      "portal_prompts": [
+        "Software engineering & applied AI experience (2+ years required; Python, APIs, cloud, LLM integration, evaluation)",
+        "Location & legal work authorization (Nigeria — full work authorization, no visa sponsorship required)",
+        "Relevant project showcase & public links (GitHub repositories, portfolio, production AI platforms)",
+        "Motivation: What draws you to working with a mission-driven nonprofit?",
+        "Résumé upload (ATS PDF/DOCX) + preparation for shortlisted technical assessment and host nonprofit interviews"
+      ],
+      "tags": [
+        "ai",
+        "llm",
+        "nonprofit",
+        "nigeria",
+        "africa",
+        "full-time",
+        "urgent"
+      ]
+    },
+    {
+      "slug": "gates_foundation_africa_ai_fellows",
+      "title": "Gates Foundation AI Fellows Program — Africa Regional Offices",
+      "organization": "Gates Foundation",
+      "url": "https://gatesfoundation.wd1.myworkdayjobs.com/Gates",
+      "workday_cxs_url": "https://gatesfoundation.wd1.myworkdayjobs.com/wday/cxs/gatesfoundation/Gates/jobs",
+      "deadline": null,
+      "location": "Abuja, Nigeria; Nairobi, Kenya; Addis Ababa, Ethiopia; Johannesburg, South Africa",
+      "eligibility": "12-month limited-term full-time employment in Africa Regional Offices. Bachelor's or Master's in Computer Science, Data Science, Engineering, or Applied Math; 2+ years applied AI/LLM/software experience; legal authorization to work in duty-station country without visa sponsorship (Nigerian citizens eligible for Abuja).",
+      "summary": "12-month embedded AI fellowship within the Gates Foundation Africa team prototyping LLM and AI/ML decision-support tools for global health, public financial management, agriculture, and supply chain systems across Sub-Saharan Africa. Monitored automatically via Gates Workday CXS JSON feed for the next cohort opening.",
+      "tags": [
+        "ai",
+        "llm",
+        "global-health",
+        "abuja",
+        "nigeria",
+        "africa"
+      ]
+    },
+    {
+      "slug": "au_digital_innovation_fellowship",
+      "title": "African Union Digital & Innovation Fellowship",
+      "organization": "African Union (with enpact / GIZ / AfriLabs)",
+      "url": "https://au.int/en",
+      "partner_url": "https://enpact.org/",
+      "deadline": null,
+      "location": "African Union Institutions / Pan-African (AU Member State citizens including Nigeria)",
+      "eligibility": "12-month fully funded program embedding African tech innovators and builders inside African Union organs to support the AU Digital Transformation Strategy (2020-2030). Open to citizens of AU Member States including Nigeria.",
+      "summary": "Pan-African digital public infrastructure and innovation fellowship embedding technical fellows in AU organs to co-develop data-driven and technology-enabled public-sector solutions.",
+      "tags": [
+        "digital-public-infrastructure",
+        "africa",
+        "nigeria",
+        "public-sector"
+      ]
+    },
+    {
+      "slug": "code_for_africa_fellowship",
+      "title": "Code for Africa Civic Tech & AI Fellowships",
+      "organization": "Code for Africa",
+      "url": "https://opportunities.codeforafrica.org/",
+      "deadline": null,
+      "location": "Africa Remote / Regional (Nigeria eligible)",
+      "eligibility": "Open to technologists, data engineers, and AI practitioners across Africa including Nigeria for civic tech, investigative data, and AI/OSINT fellowship cohorts.",
+      "summary": "Africa's largest civic technology and data journalism network running recurring fellowships across applied AI, data engineering, cloud infrastructure, and digital public goods.",
+      "tags": [
+        "civic-tech",
+        "ai",
+        "data",
+        "africa",
+        "nigeria",
+        "remote"
+      ]
+    },
+    {
+      "slug": "sataf_nigeria_ai_fellowship",
+      "title": "SATAF AI & Technology Fellowship",
+      "organization": "Sub-Saharan African Technological Advancement Foundation (SATAF)",
+      "url": "https://sat-found.org/fellowship",
+      "deadline": null,
+      "location": "Nigeria / Sub-Saharan Africa",
+      "eligibility": "Open to Sub-Saharan African technologists and engineers (including Nigeria) applying AI and technology to public healthcare, water/climate, education, and clean energy.",
+      "summary": "Sub-Saharan African applied technology and AI fellowship focused on practical engineering deployments for public healthcare, climate resilience, and education.",
+      "tags": [
+        "ai",
+        "nigeria",
+        "africa",
+        "social-impact"
+      ]
+    },
+    {
+      "slug": "spar_ai_alignment_fellowship",
+      "title": "SPAR — Supervised Program for Alignment Research",
+      "organization": "SPAR",
+      "url": "https://sparai.org/",
+      "deadline": null,
+      "location": "Global Remote",
+      "eligibility": "Global remote part-time/flexible research fellowship on AI risk, evaluations, and safety engineering. Open worldwide with no country restrictions or PhD requirement.",
+      "summary": "Flexible remote fellowship pairing engineers and researchers globally with mentors on applied AI safety, evaluation harnesses, red-teaming, and alignment infrastructure.",
+      "tags": [
+        "ai-safety",
+        "evaluations",
+        "global-remote"
+      ]
+    },
+    {
+      "slug": "ai_safety_nigeria_fellowship",
+      "title": "AI Safety Nigeria Fellowship",
+      "organization": "AI Safety Nigeria",
+      "url": "https://aisafetynigeria.com/",
+      "deadline": null,
+      "location": "Nigeria (Remote / Hybrid)",
+      "eligibility": "Open to Nigerian engineers, researchers, and technical builders working on responsible AI, governance, evaluations, and safety engineering.",
+      "summary": "Nigeria-focused AI safety and responsible deployment community and fellowship program advancing technical evaluation, governance, and safe AI adoption in West Africa.",
+      "tags": [
+        "ai-safety",
+        "responsible-ai",
+        "nigeria"
+      ]
+    },
+    {
+      "slug": "data_org_can_fellowship",
+      "title": "data.org Capacity Accelerator Network (CAN) Fellowship",
+      "organization": "data.org",
+      "url": "https://data.org/our-work/fellows/",
+      "capacity_url": "https://data.org/our-work/capacity/",
+      "deadline": null,
+      "location": "Africa & Global South (Nigeria eligible)",
+      "eligibility": "Data and AI practitioners in Africa and the Global South building capacity for climate, health, and social-impact organizations. Nigeria eligible.",
+      "summary": "Social-impact data and AI capacity accelerator fellowship equipping technical practitioners across Africa and the Global South to build sustainable data and AI infrastructure with public-interest partners.",
+      "tags": [
+        "data",
+        "ai",
+        "capacity-building",
+        "africa",
+        "nigeria"
+      ]
+    }
+  ]
+}

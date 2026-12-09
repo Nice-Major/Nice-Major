@@ -443,6 +443,180 @@ CANONICAL_TECH_MAP: Dict[str, str] = {
     "netflow": "NetFlow Telemetry",
     "edr": "Endpoint Detection & Response (EDR)",
     "threat intelligence": "Threat Intelligence",
+
+    # Expanded Market Skills (+95 real-world tools for accurate gap analysis)
+    # Languages & APIs
+    "java": "Java",
+    "go lang": "Golang",
+    "typescript": "TypeScript",
+    "javascript": "JavaScript",
+    "node.js": "Node.js",
+    "nodejs": "Node.js",
+    "c#": "C#",
+    "csharp": "C#",
+    "c++": "C++",
+    ".net": ".NET",
+    "dotnet": ".NET",
+    "ruby": "Ruby",
+    "php": "PHP",
+    "scala": "Scala",
+    "kotlin": "Kotlin",
+    "sql": "SQL",
+    "graphql": "GraphQL",
+    "grpc": "gRPC",
+
+    # Databases, Streaming & Data Platforms
+    "postgresql": "PostgreSQL",
+    "postgres": "PostgreSQL",
+    "mysql": "MySQL",
+    "mariadb": "MariaDB",
+    "mongodb": "MongoDB",
+    "redis": "Redis",
+    "elasticsearch": "Elasticsearch",
+    "opensearch": "OpenSearch",
+    "dynamodb": "DynamoDB",
+    "cassandra": "Apache Cassandra",
+    "snowflake": "Snowflake",
+    "bigquery": "BigQuery",
+    "redshift": "Amazon Redshift",
+    "kafka": "Apache Kafka",
+    "apache kafka": "Apache Kafka",
+    "rabbitmq": "RabbitMQ",
+    "nats": "NATS",
+    "apache spark": "Apache Spark",
+    "pyspark": "Apache Spark",
+    "airflow": "Apache Airflow",
+    "apache airflow": "Apache Airflow",
+    "dbt": "dbt",
+    "clickhouse": "ClickHouse",
+    "cockroachdb": "CockroachDB",
+
+    # Cloud-Native, Containers & Networking Ecosystem
+    "openshift": "OpenShift",
+    "rancher": "Rancher",
+    "nomad": "HashiCorp Nomad",
+    "istio": "Istio",
+    "linkerd": "Linkerd",
+    "envoy": "Envoy Proxy",
+    "cilium": "Cilium",
+    "calico": "Calico",
+    "argocd": "ArgoCD",
+    "argo cd": "ArgoCD",
+    "fluxcd": "FluxCD",
+    "flux cd": "FluxCD",
+    "kustomize": "Kustomize",
+    "crossplane": "Crossplane",
+    "pulumi": "Pulumi",
+    "cloudformation": "AWS CloudFormation",
+    "aws cdk": "AWS CDK",
+    "aws sam": "AWS SAM",
+    "aws lambda": "AWS Lambda",
+    "api gateway": "API Gateway",
+    "ecs": "AWS ECS",
+    "fargate": "AWS Fargate",
+    "route53": "Route 53",
+    "cloudfront": "Amazon CloudFront",
+    "cloudflare": "Cloudflare",
+    "nginx": "NGINX",
+    "haproxy": "HAProxy",
+    "traefik": "Traefik",
+    "vmware": "VMware",
+    "vsphere": "VMware vSphere",
+    "proxmox": "Proxmox",
+    "openstack": "OpenStack",
+    "gke": "Google Kubernetes Engine (GKE)",
+    "cloud run": "Google Cloud Run",
+
+    # CI/CD, Configuration Management & Secrets
+    "gitlab ci": "GitLab CI",
+    "gitlab-ci": "GitLab CI",
+    "circleci": "CircleCI",
+    "bitbucket pipelines": "Bitbucket Pipelines",
+    "spinnaker": "Spinnaker",
+    "tekton": "Tekton",
+    "packer": "HashiCorp Packer",
+    "vagrant": "Vagrant",
+    "chef infra": "Chef",
+    "puppet": "Puppet",
+    "saltstack": "SaltStack",
+    "hashicorp vault": "HashiCorp Vault",
+    "consul": "HashiCorp Consul",
+    "aws secrets manager": "AWS Secrets Manager",
+    "secrets manager": "AWS Secrets Manager",
+    "azure key vault": "Azure Key Vault",
+    "key vault": "Azure Key Vault",
+    "github oidc": "GitHub OIDC",
+    "sonarqube": "SonarQube",
+    "snyk": "Snyk",
+    "trivy": "Trivy",
+    "falco": "Falco",
+    "open policy agent": "Open Policy Agent (OPA)",
+    "checkov": "Checkov",
+
+    # Observability, APM & Incident Tooling
+    "datadog": "Datadog",
+    "splunk": "Splunk",
+    "new relic": "New Relic",
+    "dynatrace": "Dynatrace",
+    "pagerduty": "PagerDuty",
+    "opsgenie": "Opsgenie",
+    "opentelemetry": "OpenTelemetry",
+    "otel": "OpenTelemetry",
+    "jaeger": "Jaeger",
+    "zipkin": "Zipkin",
+    "loki": "Grafana Loki",
+    "grafana tempo": "Grafana Tempo",
+    "thanos": "Thanos",
+    "fluentd": "Fluentd",
+    "fluent bit": "Fluent Bit",
+    "logstash": "Logstash",
+    "kibana": "Kibana",
+    "elastic stack": "Elastic Stack",
+    "elk stack": "Elastic Stack",
+    "sentry": "Sentry",
+    "zabbix": "Zabbix",
+    "nagios": "Nagios",
+
+    # Modern AI / ML / LLMOps Stack
+    "pytorch": "PyTorch",
+    "tensorflow": "TensorFlow",
+    "scikit-learn": "Scikit-learn",
+    "hugging face": "Hugging Face",
+    "huggingface": "Hugging Face",
+    "langchain": "LangChain",
+    "llamaindex": "LlamaIndex",
+    "vllm": "vLLM",
+    "ollama": "Ollama",
+    "mlflow": "MLflow",
+    "kubeflow": "Kubeflow",
+    "ray serve": "Ray",
+    "nvidia triton": "NVIDIA Triton",
+    "cuda": "CUDA",
+    "pinecone": "Pinecone",
+    "qdrant": "Qdrant",
+    "weaviate": "Weaviate",
+    "pgvector": "pgvector",
+    "aws bedrock": "AWS Bedrock",
+    "sagemaker": "AWS SageMaker",
+    "vertex ai": "Google Vertex AI",
+
+    # Security & Compliance Frameworks
+    "soc 2": "SOC 2",
+    "soc2": "SOC 2",
+    "iso 27001": "ISO 27001",
+    "hipaa": "HIPAA",
+    "pci-dss": "PCI-DSS",
+    "pci dss": "PCI-DSS",
+    "gdpr": "GDPR",
+    "fedramp": "FedRAMP",
+    "zero trust": "Zero Trust",
+    "zero-trust": "Zero Trust",
+    "okta": "Okta",
+    "oauth2": "OAuth2",
+    "oidc": "OIDC",
+    "saml": "SAML",
+    "rbac": "RBAC",
+    "waf": "WAF",
 }
 
 # Certifications lookup
@@ -498,6 +672,147 @@ def _get_boundary_regex(term: str) -> re.Pattern:
     return _REGEX_CACHE[term]
 
 
+_SAFE_GO_LANG_RE = re.compile(
+    r"(?:(?:Python|Java|Rust|TypeScript|JavaScript|C\+\+|C#|Ruby|Bash|Shell|Node\.js|Scala|Kotlin|Terraform|Kubernetes)[,\s/&+]+Go\b"
+    r"|\bGo[,\s/&+]+(?:Python|Java|Rust|TypeScript|JavaScript|C\+\+|C#|Ruby|Bash|Shell|Node\.js|Scala|Kotlin|Terraform|Kubernetes|Kafka)\b"
+    r"|\bGo\s+(?:programming|language|developer|engineer|microservices?|services?|backends?)\b)"
+)
+
+_STANDALONE_VAULT_RE = re.compile(r"(?<!key\s)\bvault\b", flags=re.IGNORECASE)
+
+_NON_TECH_TITLE_BLOCKLIST_RE = re.compile(
+    r"\b(?:sales|marketing|marketer|hr|human resources|recruiting|recruiter|talent acquisition|"
+    r"copywriter|content writer|finance|accountant|accounting|legal|attorney|counsel|paralegal|"
+    r"executive assistant|office manager|customer success|account executive|business development|"
+    r"expansion lead|bdr|sdr|payroll|procurement|social media|brand manager|public relations|"
+    r"graphic designer|ux designer|ui designer|product designer|pastry|chef|nurse|doctor|"
+    r"physician|dentist|carpenter|plumber|realtor|barber)\b",
+    flags=re.IGNORECASE,
+)
+
+_SENIORITY_MISMATCH_RE = re.compile(
+    r"\b(?:junior|jr\.?|entry[- ]level|graduate|trainee|intern(?:ship)?|co[- ]?op|"
+    r"vp|vice president|director|head of|chief|cto|cio|ciso)\b",
+    flags=re.IGNORECASE,
+)
+
+_COMPOUND_TITLE_RULES: List[Tuple[Tuple[re.Pattern, ...], str]] = [
+    # Dual-cloud DevOps
+    (
+        (
+            re.compile(r"\b(?:azure|aws|multi[- ]cloud)\b", re.IGNORECASE),
+            re.compile(r"\b(?:devops|devsecops)\b", re.IGNORECASE),
+        ),
+        "Azure/AWS DevOps Engineer",
+    ),
+    # Cloud / AI / Platform / Infrastructure Architect (including inverted "Azure Solutions Architect")
+    (
+        (
+            re.compile(r"\b(?:aws|azure|gcp|cloud|multi[- ]cloud|ai|ml|genai|platform|infrastructure|enterprise|solutions)\b", re.IGNORECASE),
+            re.compile(r"\barchitect\b", re.IGNORECASE),
+        ),
+        "Cloud Solutions Architect",
+    ),
+    # AI / ML Infrastructure & Platform Engineer
+    (
+        (
+            re.compile(r"\b(?:ai|ml|genai)\b", re.IGNORECASE),
+            re.compile(r"\b(?:infrastructure|platform|cloud|systems)\b", re.IGNORECASE),
+            re.compile(r"\b(?:engineer|specialist|lead)\b", re.IGNORECASE),
+        ),
+        "Dev(Sec)Ops Engineer",
+    ),
+    # Kubernetes / MLOps / LLMOps / Terraform / DevOps / Production / Reliability Engineer
+    (
+        (
+            re.compile(r"\b(?:kubernetes|k8s|mlops|llmops|gitops|terraform|iac|devsecops|devops|ci/cd|container|cloud[- ]native|production|reliability|sre|site reliability)\b", re.IGNORECASE),
+            re.compile(r"\b(?:engineer|specialist|lead|developer)\b", re.IGNORECASE),
+        ),
+        "Dev(Sec)Ops Engineer",
+    ),
+    # AWS / Azure / Multi-Cloud Engineer
+    (
+        (
+            re.compile(r"\b(?:aws|azure|gcp|multi[- ]cloud|cloud)\b", re.IGNORECASE),
+            re.compile(r"\b(?:engineer|operations|ops|specialist)\b", re.IGNORECASE),
+        ),
+        "Cloud Engineer",
+    ),
+    # Systems / Linux / Windows / Hybrid Administrator
+    (
+        (
+            re.compile(r"\b(?:linux|windows|unix|server|hybrid|network|infrastructure|systems?)\b", re.IGNORECASE),
+            re.compile(r"\b(?:administrator|admin|sysadmin)\b", re.IGNORECASE),
+        ),
+        "System Administrator",
+    ),
+    # Infrastructure / Linux / Network / Virtualization Engineer
+    (
+        (
+            re.compile(r"\b(?:infrastructure|systems?|linux|network|virtualization|datacenter|data center)\b", re.IGNORECASE),
+            re.compile(r"\b(?:engineer|specialist)\b", re.IGNORECASE),
+        ),
+        "Cloud Infrastructure Engineer",
+    ),
+    # Technical / Cloud / L2 / L3 / Production / Escalation / Application Support
+    (
+        (
+            re.compile(r"\b(?:technical|cloud|application|production|l2|l3|escalation|customer reliability|service desk|help desk|it)\b", re.IGNORECASE),
+            re.compile(r"\b(?:support|escalation)\b", re.IGNORECASE),
+        ),
+        "Technical Support Engineer",
+    ),
+    # IT Specialist / IT Systems / Enterprise IT
+    (
+        (
+            re.compile(r"\b(?:it|enterprise it|corporate it)\b", re.IGNORECASE),
+            re.compile(r"\b(?:administrator|admin|specialist|engineer|operations|systems)\b", re.IGNORECASE),
+        ),
+        "IT Specialist/Administrator",
+    ),
+]
+
+
+def evaluate_title_alignment(title: str) -> Tuple[float, str]:
+    """
+    Deterministic compound token-rule title matcher with explicit non-tech blocklist.
+    Returns (title_score, matched_canonical_role):
+    - 0.0: Non-tech blocklisted or unrelated title
+    - 100.0: Exact target role alias with appropriate seniority
+    - 85.0: Inverted/composite compound tech title match (e.g. 'Kubernetes Engineer', 'MLOps Engineer')
+    - 72.0: Valid target role with seniority mismatch (Junior/Entry-Level/Director/VP/CTO)
+    """
+    if not title or not title.strip():
+        return 0.0, ""
+
+    # Cap header scan length for linear-time safety on giant single-line job descriptions
+    cleaned_title = clean_html(title[:500]).strip()
+    if not cleaned_title:
+        return 0.0, ""
+
+    # 1. Explicit non-tech blocklist always returns 0.0
+    if _NON_TECH_TITLE_BLOCKLIST_RE.search(cleaned_title):
+        return 0.0, ""
+
+    title_lower = cleaned_title.lower()
+    has_seniority_mismatch = bool(_SENIORITY_MISMATCH_RE.search(title_lower))
+
+    # 2. Exact target alias match against ROLE_ENTRIES
+    for role_entry in ROLE_ENTRIES:
+        for alias in role_entry.aliases:
+            if alias in title_lower and _get_boundary_regex(alias).search(title_lower):
+                score = 72.0 if has_seniority_mismatch else 100.0
+                return score, role_entry.title
+
+    # 3. Compound token-rule match for composite / inverted cloud & infrastructure titles (O(N), zero backtracking)
+    for required_patterns, canonical_role in _COMPOUND_TITLE_RULES:
+        if all(pat.search(cleaned_title) for pat in required_patterns):
+            score = 72.0 if has_seniority_mismatch else 85.0
+            return score, canonical_role
+
+    return 0.0, ""
+
+
 def extract_keywords(text: str) -> List[str]:
     """
     Extracts normalized technical keywords from arbitrary job description text.
@@ -533,6 +848,16 @@ def extract_keywords(text: str) -> List[str]:
         if pattern.search(lower_text):
             seen.add(canonical)
             found_keywords.append(canonical)
+
+    # Context-safe capitalized "Go" language detection (avoids matching English verb "go")
+    if "Golang" not in seen and _SAFE_GO_LANG_RE.search(cleaned_text):
+        seen.add("Golang")
+        found_keywords.append("Golang")
+
+    # Standalone "Vault" detection without colliding with "Azure Key Vault"
+    if "HashiCorp Vault" not in seen and _STANDALONE_VAULT_RE.search(lower_text):
+        seen.add("HashiCorp Vault")
+        found_keywords.append("HashiCorp Vault")
 
     return found_keywords
 
@@ -579,11 +904,17 @@ def classify_target_role(text: str) -> str:
     first_lines = "\n".join(cleaned.splitlines()[:5]).lower()
     full_lower = cleaned.lower()
 
-    # 1. Check title lines first against aliases
+    # 1. Check title lines first against aliases & compound token rules
     for role_entry in ROLE_ENTRIES:
         for alias in role_entry.aliases:
             if alias in first_lines and _get_boundary_regex(alias).search(first_lines):
                 return role_entry.title
+
+    first_line = next((line.strip() for line in cleaned.splitlines() if line.strip()), "")
+    title_only = first_line.partition("|")[0].strip()
+    compound_score, compound_role = evaluate_title_alignment(title_only)
+    if compound_score > 0.0 and compound_role:
+        return compound_role
 
     # 2. Check full text for explicit role aliases
     for role_entry in ROLE_ENTRIES:

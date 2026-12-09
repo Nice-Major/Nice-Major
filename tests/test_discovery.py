@@ -490,11 +490,20 @@ class TestDiscoverySourcesF08:
         greenhouse = load_curated_board_entries("greenhouse")
         ashby = load_curated_board_entries("ashby")
         lever = load_curated_board_entries("lever")
+        smartrecruiters = load_curated_board_entries("smartrecruiters")
+        workable = load_curated_board_entries("workable")
+        personio = load_curated_board_entries("personio")
 
-        assert len(greenhouse) == 9
-        assert len(ashby) == 8
-        assert lever == []
-        assert all(entry["board"] and entry["company"] for entry in greenhouse + ashby)
+        assert len(greenhouse) >= 9
+        assert len(ashby) >= 8
+        assert len(lever) >= 1
+        assert len(smartrecruiters) >= 1
+        assert len(workable) >= 1
+        assert len(personio) >= 1
+        assert all(
+            entry["board"] and entry["company"]
+            for entry in greenhouse + ashby + lever + smartrecruiters + workable + personio
+        )
 
     def test_company_board_adapter_balances_results_across_configured_boards(self, monkeypatch):
         adapter = CompanyBoardAdapter("greenhouse", "Greenhouse", "GREENHOUSE_BOARD_TOKENS")
@@ -1071,8 +1080,8 @@ class TestLinkVerifierF10:
         assert detect_closed_phrase(html_markup) is True
 
     def test_is_fresh_date_accepted_within_30_days(self):
-        # 2 days prior to 2026-11-07 baseline
-        assert is_fresh_date("2026-11-05", max_days=30) is True
+        # 2 days prior to explicit 2026-11-07 reference baseline
+        assert is_fresh_date("2026-11-05", max_days=30, reference_date="2026-11-07") is True
 
     def test_is_fresh_date_rejected_older_than_30_days(self):
         # 3+ months prior to 2026-11-07 baseline

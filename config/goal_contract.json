@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "platform_version": "2.0",
+  "updated_at": "2026-12-09",
+  "goals": [
+    {
+      "id": "G1",
+      "title": "Deterministic Learn -> Guard -> Review -> Score Control Loop",
+      "status": "implemented",
+      "owner_modules": [
+        "config/goal_contract.json",
+        "scheduler/control_loop.py",
+        "scheduler/self_learning.py",
+        "tailoring/llm_tailor.py"
+      ],
+      "invariants": [
+        "single_declarative_goal_contract",
+        "dry_run_never_pollutes_live_learning_state",
+        "non_inflated_tailoring_rubric_20_cap_without_llm",
+        "tiered_fact_judge_v2_ssot_allowlist"
+      ],
+      "thresholds": {
+        "tailoring_deterministic_cap": 20.0,
+        "tailoring_llm_max": 25.0,
+        "max_attachment_mb": 10.0,
+        "min_score_spread_pts": 12.0
+      }
+    },
+    {
+      "id": "G2",
+      "title": "Exhaustive, High-Precision Job Search, Filtering & Ranking",
+      "status": "implemented",
+      "owner_modules": [
+        "discovery/filters.py",
+        "discovery/verifier.py",
+        "discovery/sources.py",
+        "discovery/ats_providers.py",
+        "discovery/board_registry.py",
+        "data/company-boards.json",
+        "engine/competency.py",
+        "engine/scorer.py"
+      ],
+      "invariants": [
+        "multi_region_and_utc1_remote_admitted",
+        "inactive_or_stale_links_dropped_pre_scoring",
+        "non_tech_titles_score_zero",
+        "five_scoring_weights_sum_to_one"
+      ],
+      "thresholds": {
+        "min_score_spread_pts": 12.0,
+        "max_posting_age_days": 45,
+        "min_synthetic_benchmark_score": 75.0,
+        "geo_yield_backoff_days": 21
+      }
+    },
+    {
+      "id": "G3",
+      "title": "Researched Role Base Templates & Grounded Tailoring",
+      "status": "partial",
+      "owner_modules": [
+        "tailoring/llm_tailor.py",
+        "data/templates/roles/",
+        "tailoring/cv_tailor.py",
+        "tailoring/letter_tailor.py"
+      ],
+      "invariants": [
+        "zero_credly_or_youracclaim_links",
+        "tiered_ssot_allowlist_enforced",
+        "role_templates_isolated_from_synthetic_fixtures"
+      ],
+      "thresholds": {
+        "max_cv_pages": 2,
+        "min_cover_letter_words": 180,
+        "max_cover_letter_words": 460
+      }
+    },
+    {
+      "id": "G4",
+      "title": "Prior-Art Integration & Cross-Platform Cleanup",
+      "status": "partial",
+      "owner_modules": [
+        "data/profile-data.json",
+        "docs/PLATFORM_CLEANUP_RUNBOOK.md"
+      ],
+      "invariants": [
+        "verified_proof_repos_in_ssot",
+        "canonical_phone_and_employment_dates_enforced",
+        "stepcon_hardware_engine_decoupled"
+      ],
+      "thresholds": {
+        "min_verified_proof_repos": 2
+      }
+    },
+    {
+      "id": "G5",
+      "title": "Executive Portfolio & Clean Downloadable Master CV",
+      "status": "pending",
+      "owner_modules": [
+        "index.html",
+        "scripts/build_portfolio_cvs.py",
+        "assets/cv/"
+      ],
+      "invariants": [
+        "ats_pdf_docx_downloads_not_webpage_print",
+        "zero_docx_mailto_leaks",
+        "zero_consecutive_hr_dividers"
+      ],
+      "thresholds": {
+        "portfolio_cv_variants": 6,
+        "max_cv_pages": 2
+      }
+    },
+    {
+      "id": "G6",
+      "title": "Guaranteed Just-In-Time 08:00 AM WAT Mail Arrival",
+      "status": "pending",
+      "owner_modules": [
+        "infra/cloudflare-cron/",
+        "scheduler/daily_dispatch.py",
+        ".github/workflows/daily_dispatch.yml"
+      ],
+      "invariants": [
+        "wat_date_idempotency_guard",
+        "zero_duplicate_daily_emails",
+        "durable_state_branch_persistence"
+      ],
+      "thresholds": {
+        "sla_deadline_wat": "08:00",
+        "max_late_minutes": 0
+      }
+    },
+    {
+      "id": "G7",
+      "title": "Administrator Clarity & Operational Craft",
+      "status": "partial",
+      "owner_modules": [
+        "scheduler/control_loop.py",
+        "cli/main.py"
+      ],
+      "invariants": [
+        "single_unified_daily_control_report",
+        "honest_goal_status_reporting",
+        "zero_ci_guard_failures"
+      ],
+      "thresholds": {
+        "max_ci_guard_failures": 0
+      }
+    },
+    {
+      "id": "G8",
+      "title": "Dedicated AI Fellowship Discovery & Tailoring Stream",
+      "status": "implemented",
+      "owner_modules": [
+        "data/fellowship-sources.json",
+        "discovery/fellowships.py",
+        "data/templates/roles/ai_fellow.json"
+      ],
+      "invariants": [
+        "nigeria_africa_global_eligibility_gate",
+        "milestone_deduplication_30_14_7d",
+        "submission_ready_fellowship_packets_grounded"
+      ],
+      "thresholds": {
+        "max_auto_attached_fellowships": 1,
+        "alert_milestones_days": [30, 14, 7]
+      }
+    }
+  ]
+}

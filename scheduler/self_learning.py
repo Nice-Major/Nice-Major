@@ -36,6 +36,8 @@ def _empty_state() -> Dict[str, Any]:
     return {
         "schema_version": LEARNING_SCHEMA_VERSION,
         "updated_at": "",
+        "live_runs": [],
+        "dry_runs": [],
         "runs": [],
         "provider_stats": {},
         "skill_gap_days": {},
@@ -62,8 +64,24 @@ def load_learning_state(path: Path = DEFAULT_LEARNING_STATE_PATH) -> Dict[str, A
         return _empty_state()
     base = _empty_state()
     base.update(data)
-    if not isinstance(base.get("runs"), list):
-        base["runs"] = []
+
+    # Migrate and normalize live_runs vs dry_runs while keeping `runs` synced to `live_runs`
+    raw_runs = data.get("runs") if isinstance(data.get("runs"), list) else []
+    if isinstance(data.get("live_runs"), list):
+        live_runs = [r for r in data["live_runs"] if isinstance(r, dict) and not r.get("dry_run")]
+        legacy_dry: List[Dict[str, Any]] = []
+    else:
+        live_runs = [r for r in raw_runs if isinstance(r, dict) and not r.get("dry_run")]
+        legacy_dry = [r for r in raw_runs if isinstance(r, dict) and r.get("dry_run")]
+
+    if isinstance(data.get("dry_runs"), list):
+        dry_runs = [r for r in data["dry_runs"] if isinstance(r, dict)]
+    else:
+        dry_runs = legacy_dry
+
+    base["live_runs"] = live_runs
+    base["dry_runs"] = dry_runs
+    base["runs"] = list(live_runs)
     if not isinstance(base.get("provider_stats"), dict):
         base["provider_stats"] = {}
     if not isinstance(base.get("skill_gap_days"), dict):
@@ -178,7 +196,8 @@ def get_adaptive_discovery_plan(
     if not active_providers:
         return {"boards_by_provider": {}, "rotation_mode": default_mode, "reasons": []}
 
-    runs = state.get("runs") or []
+    raw_runs = state.get("live_runs") if isinstance(state.get("live_runs"), list) else (state.get("runs") or [])
+    runs = [r for r in raw_runs if isinstance(r, dict) and not r.get("dry_run")]
     ats_runs = [r for r in runs if isinstance(r.get("ats_telemetry"), dict) and r.get("ats_telemetry")]
     reasons: List[str] = []
 
@@ -314,12 +333,14 @@ def evaluate_goal_alignment(
     g2_fit = min(15.0, (top_score / 90.0) * 15.0) if scored > 0 else 0.0
     if scored >= 5 and score_spread < 4.0:
         # Score compression detected (e.g., all roles clustered at 97-98.5%)
-        g2_diff = 5.0
+        g2_diff = 4.0
         gaps.append(
             f"Score compression detected: {scored} scored roles clustered within a {score_spread:.1f}-point band "
             f"(tie-breaker precision is doing the ranking work)."
         )
         auto_actions.append("Multi-signal tie-breaker (matched skill count, direct Nigeria-remote priority, fewer missing skills) applied.")
+    elif scored >= 5 and score_spread < 12.0:
+        g2_diff = 7.5
     elif scored >= 2:
         g2_diff = 10.0
     else:
@@ -327,6 +348,7 @@ def evaluate_goal_alignment(
     g2_score = round(g2_fit + g2_diff, 1)
 
     # --- G3: Curated Tailoring Quality & Grounding (25 pts) ---
+    # Deterministic-only tailoring is capped at 20/25; 25/25 requires verified LLM synthesis (llm_succeeded > 0).
     tailored_count = int(run_snapshot.get("tailored_count", 0) or 0)
     llm_tel = run_snapshot.get("llm_telemetry") or {}
     llm_succeeded = int(llm_tel.get("llm_succeeded", 0) or 0)
@@ -334,8 +356,14 @@ def evaluate_goal_alignment(
     avg_words = float(run_snapshot.get("avg_cover_letter_words", 0.0) or 0.0)
     g3_packages = min(12.0, (tailored_count / 3.0) * 12.0)
     g3_grounding = 8.0 if fact_rejects == 0 else max(2.0, 8.0 - 2.0 * fact_rejects)
-    g3_prose = 5.0 if (180 <= avg_words <= 460 or llm_succeeded > 0) else (3.0 if tailored_count > 0 else 0.0)
-    g3_score = round(g3_packages + g3_grounding + g3_prose, 1)
+    if llm_succeeded > 0:
+        g3_prose = 5.0
+        g3_score = round(min(25.0, g3_packages + g3_grounding + g3_prose), 1)
+    else:
+        raw_g3 = g3_packages + g3_grounding
+        if tailored_count > 0 and avg_words > 0 and not (180 <= avg_words <= 460):
+            raw_g3 = max(0.0, raw_g3 - 2.0)
+        g3_score = round(min(20.0, raw_g3), 1)
     if tailored_count == 0 and emailed > 0:
         gaps.append("Opportunities were emailed without tailored PDF/DOCX packages (all scored below tailoring threshold).")
     if tailored_count > 0 and llm_succeeded == 0:
@@ -383,10 +411,11 @@ def evaluate_goal_alignment(
     else:
         grade = "F"
 
-    # Compute 7-day trend vs prior runs
+    # Compute 7-day trend vs prior live runs only (never dry runs)
+    live_prior = [r for r in list(prior_runs) if isinstance(r, dict) and not r.get("dry_run")]
     recent_scores = [
         float((r.get("goal_scorecard") or {}).get("overall_score", 0.0))
-        for r in list(prior_runs)[-7:]
+        for r in live_prior[-7:]
         if isinstance(r.get("goal_scorecard"), dict)
     ]
     prior_avg = round(sum(recent_scores) / len(recent_scores), 1) if recent_scores else None
@@ -395,6 +424,7 @@ def evaluate_goal_alignment(
     return {
         "overall_score": overall,
         "grade": grade,
+        "is_dry_run": is_dry,
         "prior_7d_avg": prior_avg,
         "trend_delta": trend_delta,
         "goals": {
@@ -427,11 +457,16 @@ def render_self_learning_markdown(
         else " (baseline run)"
     )
 
+    is_dry = bool(latest_run.get("dry_run", False))
+    mode_prefix = "[DRY-RUN] " if is_dry else ""
+    live_count = len(state.get("live_runs", state.get("runs", [])))
+    dry_count = len(state.get("dry_runs", []))
+
     lines = [
-        f"# Self-Learning & Goal-Alignment Report ({date_str})",
+        f"# {mode_prefix}Self-Learning & Goal-Alignment Report ({date_str})",
         "",
         f"**Overall Goal Alignment:** **{scorecard['overall_score']}/100 (Grade {scorecard['grade']})**{trend_str}  ",
-        f"**Run Window:** {len(state.get('runs', []))} run(s) tracked in rolling memory | "
+        f"**Run Window:** {live_count} live run(s) tracked ({dry_count} dry-run(s) isolated) | "
         f"**Delivery Time:** `{(latest_run.get('delivery') or {}).get('wat_timestamp', 'N/A')}`",
         "",
         "## 1. Goal-vs-Actual Scorecard",
@@ -503,68 +538,101 @@ def record_daily_run_and_learn(
     default_mode: str = "sequential",
     output_dir: Optional[Path] = None,
     now_utc: Optional[datetime.datetime] = None,
+    dry_run: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """
     Executes one full MAPE-K Self-Learning cycle at the end of a daily run:
     loads history -> grades Goal-vs-Actual -> updates multi-day stats -> computes
     tomorrow's bounded adaptive_policy -> atomically saves state & markdown report.
+
+    Dry runs (`dry_run=True` or `run_snapshot["dry_run"]=True`) are strictly isolated:
+    they append ONLY to `dry_runs` and NEVER mutate `live_runs`, `runs`,
+    `skill_gap_days`, `provider_stats`, `adaptive_policy`, or `decision_log`.
     """
     state = load_learning_state(state_path)
     delivery = run_snapshot.get("delivery") or compute_wat_delivery_metrics(now_utc=now_utc)
     snapshot = dict(run_snapshot)
+    is_dry = bool(dry_run) if dry_run is not None else bool(snapshot.get("dry_run", False))
+    snapshot["dry_run"] = is_dry
     snapshot["delivery"] = delivery
 
-    prior_runs = list(state.get("runs") or [])
-    scorecard = evaluate_goal_alignment(snapshot, prior_runs=prior_runs)
+    prior_live_runs = list(state.get("live_runs") or [])
+    scorecard = evaluate_goal_alignment(snapshot, prior_runs=prior_live_runs)
     snapshot["goal_scorecard"] = scorecard
 
-    # Append and cap rolling history
-    runs = prior_runs + [snapshot]
-    if len(runs) > MAX_RUN_HISTORY:
-        runs = runs[-MAX_RUN_HISTORY:]
-    state["runs"] = runs
-
-    # Track distinct dates each missing skill appeared (keeps last 30 distinct dates per skill)
     run_date = str(snapshot.get("date") or delivery.get("wat_date"))
-    skill_gap_days: Dict[str, List[str]] = dict(state.get("skill_gap_days") or {})
-    for skill in snapshot.get("missing_skills_today") or []:
-        clean_skill = str(skill).strip()
-        if not clean_skill:
-            continue
-        days = list(skill_gap_days.get(clean_skill) or [])
-        if run_date not in days:
-            days.append(run_date)
-        skill_gap_days[clean_skill] = days[-30:]
-    state["skill_gap_days"] = skill_gap_days
-
-    # Recompute rolling 14-day provider yield stats and next-run adaptive policy
-    state["provider_stats"] = _aggregate_provider_stats(runs, window=14)
-    next_plan = get_adaptive_discovery_plan(
-        state,
-        providers=SUPPORTED_ATS_PROVIDERS,
-        default_boards=default_boards,
-        default_mode=default_mode,
-    )
     now_iso = (now_utc or datetime.datetime.now(datetime.timezone.utc)).isoformat()
-    state["adaptive_policy"] = {
-        **next_plan,
-        "updated_at": now_iso,
-    }
-    state["updated_at"] = now_iso
 
-    decision_log = list(state.get("decision_log") or [])
-    decision_log.append({
-        "date": run_date,
-        "timestamp": now_iso,
-        "goal_score": scorecard["overall_score"],
-        "grade": scorecard["grade"],
-        "next_rotation_mode": next_plan["rotation_mode"],
-        "next_boards_by_provider": next_plan["boards_by_provider"],
-        "reasons": next_plan["reasons"],
-    })
-    state["decision_log"] = decision_log[-30:]
+    if is_dry:
+        dry_runs = list(state.get("dry_runs") or []) + [snapshot]
+        if len(dry_runs) > MAX_RUN_HISTORY:
+            dry_runs = dry_runs[-MAX_RUN_HISTORY:]
+        state["dry_runs"] = dry_runs
+        # Keep `runs` strictly synced to untouched `live_runs`
+        state["live_runs"] = prior_live_runs
+        state["runs"] = list(prior_live_runs)
+        save_learning_state(state, state_path)
 
-    save_learning_state(state, state_path)
+        existing_policy = state.get("adaptive_policy") or {}
+        if existing_policy.get("boards_by_provider"):
+            next_plan = {
+                "boards_by_provider": dict(existing_policy.get("boards_by_provider", {})),
+                "rotation_mode": existing_policy.get("rotation_mode", default_mode),
+                "reasons": list(existing_policy.get("reasons", [])),
+            }
+        else:
+            next_plan = get_adaptive_discovery_plan(
+                state,
+                providers=SUPPORTED_ATS_PROVIDERS,
+                default_boards=default_boards,
+                default_mode=default_mode,
+            )
+    else:
+        live_runs = prior_live_runs + [snapshot]
+        if len(live_runs) > MAX_RUN_HISTORY:
+            live_runs = live_runs[-MAX_RUN_HISTORY:]
+        state["live_runs"] = live_runs
+        state["runs"] = list(live_runs)
+
+        # Track distinct dates each missing skill appeared (keeps last 30 distinct dates per skill)
+        skill_gap_days: Dict[str, List[str]] = dict(state.get("skill_gap_days") or {})
+        for skill in snapshot.get("missing_skills_today") or []:
+            clean_skill = str(skill).strip()
+            if not clean_skill:
+                continue
+            days = list(skill_gap_days.get(clean_skill) or [])
+            if run_date not in days:
+                days.append(run_date)
+            skill_gap_days[clean_skill] = days[-30:]
+        state["skill_gap_days"] = skill_gap_days
+
+        # Recompute rolling 14-day provider yield stats and next-run adaptive policy
+        state["provider_stats"] = _aggregate_provider_stats(live_runs, window=14)
+        next_plan = get_adaptive_discovery_plan(
+            state,
+            providers=SUPPORTED_ATS_PROVIDERS,
+            default_boards=default_boards,
+            default_mode=default_mode,
+        )
+        state["adaptive_policy"] = {
+            **next_plan,
+            "updated_at": now_iso,
+        }
+        state["updated_at"] = now_iso
+
+        decision_log = list(state.get("decision_log") or [])
+        decision_log.append({
+            "date": run_date,
+            "timestamp": now_iso,
+            "goal_score": scorecard["overall_score"],
+            "grade": scorecard["grade"],
+            "next_rotation_mode": next_plan["rotation_mode"],
+            "next_boards_by_provider": next_plan["boards_by_provider"],
+            "reasons": next_plan["reasons"],
+        })
+        state["decision_log"] = decision_log[-30:]
+
+        save_learning_state(state, state_path)
 
     report_md = render_self_learning_markdown(state, scorecard, next_plan, snapshot)
     report_path = ""
@@ -576,6 +644,7 @@ def record_daily_run_and_learn(
         report_path = str(rp.resolve())
 
     return {
+        "dry_run": is_dry,
         "goal_scorecard": scorecard,
         "next_adaptive_policy": next_plan,
         "provider_stats": state["provider_stats"],

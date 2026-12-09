@@ -350,6 +350,7 @@ class BoardRegistry:
                 "job_count": 0,
                 "match_count": 0,
                 "eligible_count": 0,
+                "consecutive_zero_eligible": 0,
                 "discovered_at": now_iso,
                 "last_checked_at": "",
                 "next_due_at": "",
@@ -676,12 +677,19 @@ class BoardRegistry:
             rec["job_count"] = int(job_count)
             rec["match_count"] = int(match_count)
             rec["eligible_count"] = int(eligible_count)
-            if job_count > 0:
-                rec["status"] = "active"
+            if int(eligible_count) > 0:
+                rec["consecutive_zero_eligible"] = 0
+            else:
+                rec["consecutive_zero_eligible"] = int(rec.get("consecutive_zero_eligible", 0) or 0) + 1
+
+            rec["status"] = "active" if job_count > 0 else "empty"
+            if int(rec["consecutive_zero_eligible"]) >= 3:
+                # 21-day geo-yield backoff for boards returning 0 eligible across 3 consecutive scans
+                rec["next_due_at"] = _iso(now_dt + timedelta(days=21))
+            elif job_count > 0:
                 cooldown = timedelta(hours=24) if self._is_priority(rec) else timedelta(days=7)
                 rec["next_due_at"] = _iso(now_dt + cooldown)
             else:
-                rec["status"] = "empty"
                 rec["next_due_at"] = _iso(now_dt + timedelta(days=7))
         elif http_status in (404, 410):
             failures = int(rec.get("consecutive_failures", 0) or 0) + 1

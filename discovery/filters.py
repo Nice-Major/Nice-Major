@@ -55,7 +55,7 @@ HARD_DISQUALIFIERS: List[str] = [
     r"\bu\.s\. only\b",
     r"\busa only\b",
     r"\bunited states only\b",
-    r"\bremote\s*[-–—,/:\s|]\s*(?:u\.?s\.?(?:a\.)?|usa|united states)(?:\s+only)?\b",
+    r"\bremote\s*[-–—,/:\s|]\s*(?:u\.?s\.?(?:a\.)?|usa|united states)(?:\s+only)?\b(?!\s*[,/&+]\s*[^.\n]{0,30}\b(?:emea|africa|nigeria|global|worldwide)\b)",
     r"\bremote\s*[-–—,/:\s|]?\s*[\(\[]\s*(?:u\.?s\.?(?:a\.)?|usa|united states)(?:\s*[-/]?\s*(?:only|based|residents?))?\s*[\)\]]",
     r"\bremote\s*[-–—,/:\s|]?\s*[\(\[]\s*(?:u\.?s\.?(?:a\.)?|usa|united states)\s*(?:/|or|and|,)\s*canada\s*[\)\]]",
     r"\b(?:u\.?s\.?(?:a\.)?|usa|united states)\s+remote(?:\s+only)?\b",
@@ -126,7 +126,7 @@ HARD_DISQUALIFIERS: List[str] = [
 
 _HARD_DISQUALIFIER_CUE_PATTERN = re.compile(
     r"\b(?:citizens?|residents?|reside|residency|u\.?s\.?|usa|united states|canada|"
-    r"green card|payroll|tax|california|clearance|polygraph|top secret|w-?2|c2c|"
+    r"green card|payroll|tax|california|clearance|ts/sci|polygraph|top secret|w-?2|c2c|"
     r"corp-to-corp|1099|third part(?:y|ies)|on[\s-]?site|in-person|mandatory|hybrid)\b",
     flags=re.IGNORECASE,
 )
@@ -145,6 +145,9 @@ REMOTE_WORLDWIDE_PATTERNS: List[str] = [
     r"\bfully remote\b",
     r"\ball-remote\b",
     r"\bremote worldwide\b",
+    r"\banywhere in the world\b",
+    r"\blocation[- ]independent\b",
+    r"\bglobally distributed\b",
 ]
 
 REMOTE_REGIONAL_PATTERNS: List[str] = [
@@ -168,22 +171,23 @@ REMOTE_REGIONAL_PATTERNS: List[str] = [
     r"\b(?:within|across|in)\s+europe\s+(?:remote|remotely)\b",
     r"\bremote\s+(?:within|across|in)?\s*europe\b",
 
-    # Explicit Africa Remote
-    r"\bremote\s*[-–—,/]?\s*africa\b",
-    r"\bafrica\s*[-–—,/]?\s*remote\b",
-    r"\bremote\s*[\(\[]\s*africa\b",
-    r"\bafrica\s*[\(\[]\s*remote\b",
-    r"\bafrica\s*\([^)]*remote[^)]*\)",
-    r"\bremote\s*\([^)]*africa[^)]*\)",
-    r"\b(?:within|across|in)\s+africa\s+(?:remote|remotely)\b",
-    r"\bremote\s+(?:within|across|in)?\s*africa\b",
-
+    # Explicit Africa & Nigeria Remote
+    r"\bremote\s*[-–—,/]?\s*(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\b",
+    r"\b(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\s*[-–—,/]?\s*remote\b",
+    r"\bremote\s*[\(\[]\s*(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\b",
+    r"\b(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\s*[\(\[]\s*remote\b",
+    r"\b(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\s*\([^)]*remote[^)]*\)",
+    r"\bremote\s*\([^)]*(?:africa|nigeria|lagos|west africa|sub-?saharan africa)[^)]*\)",
+    r"\b(?:within|across|in|from)\s+(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\s+(?:remote|remotely)\b",
+    r"\bremote\s+(?:within|across|in|from)?\s*(?:africa|nigeria|lagos|west africa|sub-?saharan africa)\b",
 ]
 
 REMOTE_TIMEZONE_PATTERNS: List[str] = [
-    r"\bremote\s*[-–—,/]?\s*cet\b",
-    r"\bcet\s*[-–—,/]?\s*remote\b",
-    r"\bcet\s*\(?remote\)?\b",
+    r"\bremote\s*[-–—,/]?\s*(?:cet|cest|wat|gmt|utc\s*\+?\s*[01])\b",
+    r"\b(?:cet|cest|wat|gmt|utc\s*\+?\s*[01])\s*[-–—,/]?\s*remote\b",
+    r"\b(?:cet|cest|wat|gmt|utc\s*\+?\s*[01])\s*\(?remote\)?\b",
+    r"\bremote\b[^.\n]{0,48}\b(?:european business hours|west africa time|utc\s*\+\s*1|utc\s*\+\s*0|gmt|wat|cest)\b",
+    r"\b(?:european business hours|west africa time|utc\s*\+\s*1|utc\s*\+\s*0)\b[^.\n]{0,48}\bremote\b",
 ]
 
 REMOTE_WORK_STYLE_PATTERNS: List[str] = [
@@ -199,16 +203,59 @@ EXPLICIT_REMOTE_WORK_PATTERNS: List[str] = [
     r"\bremote\s+(?:role|position|job|opportunity|employment)\b",
     r"\b(?:role|position|job|opportunity|employment)\s+(?:is|will be|remains)\s+(?:fully\s+)?remote\b",
     r"\bremote[- ]first\b",
+    r"\bremote[- ]friendly\b",
+    r"\bremote\s*[-–—,]\s*full[- ]time\b",
+    r"\banywhere in the world\b",
+    r"\blocation[- ]independent\b",
+    r"\bglobally distributed\b",
+]
+
+_INCOMPATIBLE_REGION_TOKENS = (
+    r"amer|americas|north america|south america|latin america|latam|"
+    r"apac|asia(?:[- ]?pacific)?|australasia|oceania|"
+    r"u\.?s\.?(?:a\.)?|usa|united states|canada|mexico|brazil|argentina|colombia|chile|peru|"
+    r"uk|u\.k\.|united kingdom|england|scotland|wales|ireland|"
+    r"france|germany|spain|italy|portugal|netherlands|belgium|switzerland|austria|"
+    r"poland|bulgaria|romania|czech(?:ia|\s+republic)?|hungary|greece|"
+    r"sweden|norway|denmark|finland|ukraine|israel|"
+    r"india|pakistan|bangladesh|philippines|indonesia|vietnam|thailand|malaysia|singapore|"
+    r"japan|south korea|korea|china|taiwan|hong kong|australia|new zealand|"
+    r"south africa|kenya|egypt|ghana|uae|dubai|saudi arabia|turkey|"
+    r"eu|european union|eea|dach|nordics|benelux|"
+    r"texas|california|new york|florida|washington|massachusetts|illinois|colorado|"
+    r"georgia|virginia|north carolina|ohio|pennsylvania|oregon|arizona|utah|"
+    r"austin|san francisco|seattle|boston|chicago|denver|miami|atlanta|los angeles|"
+    r"dallas|houston|nyc|toronto|vancouver|montreal|london|berlin|munich|paris|"
+    r"amsterdam|dublin|madrid|barcelona|lisbon|zurich|stockholm|warsaw|sydney|"
+    r"melbourne|tokyo|bangalore|bengaluru|mumbai|hyderabad|delhi|pune"
+)
+
+INCOMPATIBLE_GEO_LOCK_PATTERNS: List[str] = [
+    r"\b(?:uk|u\.k\.|united kingdom|great britain)\s+only\b",
+    r"\b(?:right to work|authorized to work|eligible to work|must reside|must be based|must be located|living)\s+in\s+(?:the\s+)?(?:uk|u\.k\.|united kingdom|eu|european union|eea|latam|latin america|india|apac|australia|new zealand|singapore|japan|brazil|mexico|germany|france)\b",
+    r"\b(?:eu|european union|eea)\s+(?:residents?(?:\s+only)?|citizens?(?:\s+only)?|only)\b",
+    r"\b(?:latam|latin america|south america|india|apac|asia[- ]?pacific|australia|australasia|new zealand|brazil|mexico|germany|france|spain|italy|poland|netherlands|ireland|sweden|switzerland|portugal|bulgaria|romania|singapore|japan|philippines)\s+only\b",
 ]
 
 INCOMPATIBLE_REMOTE_REGION_PATTERNS: List[str] = [
-    r"\bremote\s*[-–—,/:|()]?\s*(?:amer|americas|north america|apac|asia(?:[- ]?pacific)?|japan|australia|australasia)\b",
-    r"\b(?:amer|americas|north america|apac|asia(?:[- ]?pacific)?|japan|australia|australasia)\b[\s)/-]{0,8}\bremote\b",
-    r"\b(?:u\.?s\.?(?:a\.)?|usa|united states|canada)\b[\s(/-]{0,8}\bremote\b",
-    r"\bremote\s+(?:eligible|available|applicants?|candidates?|workers?|employees?)\s+in\s+(?:the\s+)?(?:u\.?s\.?(?:a\.)?|usa|united states|canada)\b",
-    r"\bremote\s+(?:eligible|available)\s+in\s+(?!worldwide\b|anywhere\b|global(?:ly)?\b|nigeria\b|africa\b|emea\b|europe\b|cet\b)([a-z][a-z -]*)",
-    r"\bremote\s*[-–—,/:|]\s*(?!worldwide\b|anywhere\b|global(?:ly)?\b|nigeria\b|africa\b|emea\b|europe\b|cet\b)([a-z][a-z -]*)",
+    rf"\bremote\s*[-–—,/:|()]\s*(?:{_INCOMPATIBLE_REGION_TOKENS})\b",
+    rf"\b(?:{_INCOMPATIBLE_REGION_TOKENS})\b[\s)/-]{{0,8}}\bremote\b",
+    rf"\b(?:u\.?s\.?(?:a\.)?|usa|united states|canada)\b[\s(/-]{{0,8}}\bremote\b",
+    rf"\bremote\s+(?:eligible|available|applicants?|candidates?|workers?|employees?)\s+in\s+(?:the\s+)?(?:{_INCOMPATIBLE_REGION_TOKENS})\b",
 ]
+
+_POSITIVE_REGION_OVERRIDE_RE = re.compile(
+    r"\b(?:worldwide|anywhere(?:\s+in\s+the\s+world)?|global(?:ly)?(?:\s+(?:remote|distributed))?|"
+    r"nigeria|lagos|africa|west africa|sub-?saharan africa|emea|utc\s*\+\s*1|wat)\b",
+    flags=re.IGNORECASE,
+)
+
+_EXPLICIT_COMPATIBLE_REMOTE_RE = re.compile(
+    r"\b(?:worldwide|work from anywhere|anywhere(?:\s+in\s+the\s+world)?|wfa|global(?:ly)?\s*(?:remote|distributed)|"
+    r"location[- ]independent|nigeria|lagos|africa|west africa|sub-?saharan africa|"
+    r"emea|europe|european business hours|cet|cest|wat|gmt|utc\s*\+?\s*[01])\b",
+    flags=re.IGNORECASE,
+)
 
 NO_SPONSORSHIP_PATTERNS: List[str] = [
     # 1. Direct explicit negation declarations
@@ -243,7 +290,16 @@ NO_SPONSORSHIP_PATTERNS: List[str] = [
     r"\bmust\s+have\s+(?:existing|current|valid|legal)\s+work\s+authorization\b",
     r"\bexisting\s+work\s+authorization\s+required\b",
     r"\bwithout\s+sponsorship\b",
+    r"\b(?:candidates?|applicants?)\s+(?:who\s+)?(?:requir(?:e|ing)|need(?:ing)?)\s+(?:visa\s+|work\s+)?sponsorship\s+(?:cannot|will\s+not|are\s+not|won'?t)\b",
 ]
+
+_SPONSORSHIP_QUESTION_PATTERN = re.compile(
+    r"\b(?:whether\s+you\s+(?:will\s+)?(?:require|need)|"
+    r"do\s+you\s+(?:now\s+or\s+in\s+the\s+future\s+)?(?:require|need)|"
+    r"will\s+you\s+(?:now\s+or\s+in\s+the\s+future\s+)?(?:require|need)|"
+    r"please\s+(?:confirm|indicate|specify|state)\s+(?:whether|if)\s+you)\b",
+    flags=re.IGNORECASE,
+)
 
 VISA_SPONSORSHIP_PATTERNS: List[str] = [
     # 1. Direct visa sponsorship noun phrases
@@ -253,10 +309,19 @@ VISA_SPONSORSHIP_PATTERNS: List[str] = [
     r"\bwork permit sponsorship\b",
     r"\bh-?1b transfer\b",
     r"\bvisa support\b",
+    r"\beu\s+blue\s+card\b",
+    r"\bglobal\s+talent\s+visa\b",
+    r"\btier\s*2(?:\s+(?:visa|sponsorship|general))?\b",
+    r"\bcertificate\s+of\s+sponsorship\b",
+    r"\bimmigration\s+(?:sponsorship|support|assistance)\b",
+    r"\bvisa\s*(?:&|and)\s*relocation(?:\s+(?:sponsorship|support|assistance|package))?\b",
+    r"\brelocation\s*(?:&|and)\s*visa\s+(?:sponsorship|support|assistance)\b",
+    r"\bwork\s+authorization\s+sponsorship\b",
 
     # 2. Availability declarations
     r"\bsponsorship available\b",
     r"\bsponsorship provided\b",
+    r"\bsponsorship\s+(?:is\s+)?(?:offered|supported|included)\b",
 
     # 3. Verb phrases: future, present, and active declarations
     r"\bwill sponsor\b",
@@ -474,11 +539,40 @@ def is_remote_eligible(location_or_text: Any) -> bool:
 
 
 def has_incompatible_remote_region(text: Any) -> bool:
-    """Detects explicit remote-region limits that exclude the candidate's region."""
+    """
+    Detects explicit remote-region or single-country geo locks that exclude the
+    candidate's region (Nigeria / EMEA / UTC+1), while permitting multi-region
+    postings (e.g. 'Remote - Americas, EMEA, APAC') and non-geo qualifiers
+    ('remote-first', 'remote-friendly', 'Remote - Full-time', 'Remote - UTC+1').
+    """
     if text is None:
         return False
-    norm_text = str(text).lower()
-    return any(re.search(pattern, norm_text) for pattern in INCOMPATIBLE_REMOTE_REGION_PATTERNS)
+    norm_text = str(text).lower().strip()
+    if not norm_text:
+        return False
+
+    segments = [seg.strip() for seg in re.split(r"(?<=[.!?])\s+|\n+", norm_text) if seg.strip()]
+    for seg in segments:
+        has_override = bool(_POSITIVE_REGION_OVERRIDE_RE.search(seg))
+
+        # 1. Explicit non-US geo locks ('UK only', 'EU residents only', 'LATAM only', etc.)
+        if any(re.search(pattern, seg) for pattern in INCOMPATIBLE_GEO_LOCK_PATTERNS):
+            if not has_override:
+                return True
+
+        # 2. Explicit incompatible remote country/region patterns
+        if any(re.search(pattern, seg) for pattern in INCOMPATIBLE_REMOTE_REGION_PATTERNS):
+            if not has_override:
+                return True
+
+    return False
+
+
+def has_explicit_compatible_remote_region(text: Any) -> bool:
+    """Returns True when text explicitly mentions Nigeria, Africa, EMEA, Worldwide, or UTC+1/CET/WAT."""
+    if text is None:
+        return False
+    return bool(_EXPLICIT_COMPATIBLE_REMOTE_RE.search(str(text)))
 
 
 def has_explicit_remote_work_signal(text: Any) -> bool:
@@ -504,30 +598,41 @@ def has_explicit_remote_work_signal(text: Any) -> bool:
 
 def detect_visa_sponsorship(text: Any) -> bool:
     """
-    Detects explicit visa or work-permit sponsorship.
+    Detects explicit visa or work-permit sponsorship with sentence-level negation scoping.
 
     Strict Rules:
-    1. Checks explicit negation patterns FIRST ("no visa sponsorship will be provided").
-       If negation found -> False immediately.
-    2. Relocation benefits alone do not prove immigration sponsorship.
-    3. Checks positive sponsorship patterns.
+    1. Negation patterns ('no visa sponsorship', 'cannot sponsor') apply to the sentence
+       containing them, allowing another sentence in a multi-region posting to affirmatively
+       offer sponsorship (e.g. 'No US H-1B sponsorship. EU Blue Card provided for Berlin.').
+    2. ATS application questions ('whether you will require visa sponsorship') are ignored.
+    3. Relocation benefits alone do not prove immigration sponsorship.
     """
     if text is None:
         return False
     norm_text = str(text).lower()
     if not norm_text.strip():
         return False
-    if not any(term in norm_text for term in ("visa", "sponsor", "work permit", "immigration", "h-1b", "h1b", "skilled worker")):
+    if not any(
+        term in norm_text
+        for term in (
+            "visa", "sponsor", "work permit", "immigration", "h-1b", "h1b",
+            "skilled worker", "blue card", "global talent", "tier 2", "tier2",
+        )
+    ):
         return False
 
-    # 1. Explicit Negation Check FIRST!
-    for neg_pattern in NO_SPONSORSHIP_PATTERNS:
-        if re.search(neg_pattern, norm_text):
-            return False
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", norm_text) if s.strip()]
+    for sentence in sentences:
+        # 1. Sentence-level negation check FIRST
+        if any(re.search(neg_pattern, sentence) for neg_pattern in NO_SPONSORSHIP_PATTERNS):
+            continue
 
-    # 2. Positive Sponsorship Check
-    for pos_pattern in VISA_SPONSORSHIP_PATTERNS:
-        if re.search(pos_pattern, norm_text):
+        # 2. Ignore ATS screening questions asking if applicant requires sponsorship
+        if _SPONSORSHIP_QUESTION_PATTERN.search(sentence):
+            continue
+
+        # 3. Positive sponsorship offer in this sentence
+        if any(re.search(pos_pattern, sentence) for pos_pattern in VISA_SPONSORSHIP_PATTERNS):
             return True
 
     return False
@@ -684,10 +789,18 @@ def evaluate_opportunity_eligibility(
         isinstance(raw_remote_flag, str)
         and raw_remote_flag.strip().casefold() in {"true", "yes", "1"}
     )
+    has_onsite_cue = bool(
+        re.search(
+            r"\b(?:on[- ]?site|on[- ]?premise|office[- ]?based|in[- ]?office|"
+            r"office\s+hours|shift\s+hours|shifts\s+rotate|job\s+based\s+in)\b",
+            f"{location}\n{description}",
+            flags=re.IGNORECASE,
+        )
+    )
     remote_location = location
-    if remote_flag and not re.search(r"\bremote\b", remote_location, flags=re.IGNORECASE):
+    if remote_flag and not has_onsite_cue and not re.search(r"\bremote\b", remote_location, flags=re.IGNORECASE):
         remote_location = f"Remote - {remote_location}" if remote_location.strip() else "Remote"
-    remote_context = f"{title} {remote_location} {description}"
+    remote_context = f"{title}\n{remote_location}\n{description}"
     remote_ok = (
         not has_incompatible_remote_region(remote_context)
         and (
@@ -696,7 +809,11 @@ def evaluate_opportunity_eligibility(
             or has_explicit_remote_work_signal(description)
         )
     )
-    visa_ok = detect_visa_sponsorship(description) or detect_visa_sponsorship(location)
+    visa_ok = (
+        detect_visa_sponsorship(title)
+        or detect_visa_sponsorship(location)
+        or detect_visa_sponsorship(description)
+    )
     contract_ok = detect_contract_c2c(combined_text)
     fellowship_ok = detect_research_fellowship(combined_text)
 
