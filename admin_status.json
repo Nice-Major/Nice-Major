@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-09T22:17:37.369302+00:00",
-  "date": "2026-12-09",
+  "updated_at": "2026-12-10T06:50:23.227719+00:00",
+  "date": "2026-12-10",
   "dry_run": false,
   "mode_badge": "[LIVE]",
   "goal_summary": {
@@ -52,23 +52,23 @@
     }
   ],
   "latest_goal_scorecard": {
-    "overall_score": 70.0,
-    "grade": "C",
+    "overall_score": 95.0,
+    "grade": "A",
     "is_dry_run": false,
-    "prior_7d_avg": 64.6,
-    "trend_delta": 5.4,
+    "prior_7d_avg": 65.5,
+    "trend_delta": 29.5,
     "goals": {
       "g1_discovery_eligibility": {
         "score": 25.0,
         "max": 25.0,
-        "eligible": 160,
-        "unique_companies": 20
+        "eligible": 111,
+        "unique_companies": 13
       },
       "g2_filtering_ranking": {
         "score": 25.0,
         "max": 25.0,
-        "top_score": 91.55,
-        "score_spread": 25.25
+        "top_score": 94.35,
+        "score_spread": 20.3
       },
       "g3_tailoring_quality": {
         "score": 20.0,
@@ -78,15 +78,14 @@
         "fact_rejects": 0
       },
       "g4_delivery_sla_0800_wat": {
-        "score": 0.0,
+        "score": 25.0,
         "max": 25.0,
-        "status": "severely_late (+918m)",
-        "minutes_from_0800_wat": 918
+        "status": "on_time (10m early)",
+        "minutes_from_0800_wat": -10
       }
     },
     "gaps": [
-      "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used.",
-      "Delivery arrived +918 minutes after 08:00 AM WAT (2026-12-09 23:17:37 WAT). GitHub Actions cron experienced heavy delay; use an exact-time external webhook (cron-job.org -> workflow_dispatch at 07:48 WAT) or Windows Task Scheduler."
+      "LLM Writer Agent did not run (github_models: JSONDecodeError); deterministic JD-grounded engine was used."
     ],
     "auto_actions": [
       "GitHub Actions automatically activates free GitHub Models via GITHUB_TOKEN (models: read); add GEMINI_API_KEY locally if desired."
@@ -95,8 +94,8 @@
   "next_adaptive_policy": {
     "boards_by_provider": {
       "greenhouse": 80,
-      "lever": 30,
-      "ashby": 42,
+      "lever": 29,
+      "ashby": 43,
       "smartrecruiters": 25,
       "workable": 26,
       "personio": 37
@@ -104,7 +103,7 @@
     "rotation_mode": "sequential",
     "reasons": [
       "Bandit boosted high-yield ATS budgets: greenhouse->80.",
-      "Bandit shifted slow/low-yield ATS to exploration floor: lever->30, smartrecruiters->25, workable->26."
+      "Bandit shifted slow/low-yield ATS to exploration floor: lever->29, smartrecruiters->25, workable->26."
     ]
   }
 }

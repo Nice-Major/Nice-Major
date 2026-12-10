@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T22:17:37.363095+00:00",
+  "updated_at": "2026-12-10T06:50:23.222830+00:00",
   "milestones": {
     "mozilla_foundation_fellowship_2027::14d": {
       "slug": "mozilla_foundation_fellowship_2027",
@@ -25,10 +25,18 @@
       "organization": "Opportunities for Africans",
       "deadline": "2027-01-06",
       "recorded_at": "2026-12-09T22:17:37.363095+00:00"
+    },
+    "mozilla_foundation_fellowship_2027::7d": {
+      "slug": "mozilla_foundation_fellowship_2027",
+      "milestone": "7d",
+      "title": "Mozilla Foundation Fellowship (2027-2028 Cohort)",
+      "organization": "Mozilla Foundation",
+      "deadline": "2026-12-17",
+      "recorded_at": "2026-12-10T06:50:23.222830+00:00"
     }
   },
   "seen_slugs": {
-    "mozilla_foundation_fellowship_2027": "2026-12-09T22:17:37.363095+00:00",
+    "mozilla_foundation_fellowship_2027": "2026-12-10T06:50:23.222830+00:00",
     "openai_foundation_fellowship_2027": "2026-12-09T22:17:37.363095+00:00",
     "opportunities_for_africans_rss_the_openai_foundation_fellowship_2027_for_artific": "2026-12-09T22:17:37.363095+00:00"
   }
