@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-15T03:28:37.449875+00:00",
-  "date": "2026-12-15",
+  "updated_at": "2026-12-16T02:54:37.644135+00:00",
+  "date": "2026-12-16",
   "dry_run": false,
   "mode_badge": "[LIVE]",
   "goal_summary": {
@@ -55,20 +55,20 @@
     "overall_score": 95.0,
     "grade": "A",
     "is_dry_run": false,
-    "prior_7d_avg": 87.1,
-    "trend_delta": 7.9,
+    "prior_7d_avg": 91.4,
+    "trend_delta": 3.6,
     "goals": {
       "g1_discovery_eligibility": {
         "score": 25.0,
         "max": 25.0,
-        "eligible": 147,
-        "unique_companies": 7
+        "eligible": 163,
+        "unique_companies": 14
       },
       "g2_filtering_ranking": {
         "score": 25.0,
         "max": 25.0,
-        "top_score": 94.0,
-        "score_spread": 26.83
+        "top_score": 91.55,
+        "score_spread": 17.68
       },
       "g3_tailoring_quality": {
         "score": 20.0,
@@ -80,8 +80,8 @@
       "g4_delivery_sla_0800_wat": {
         "score": 25.0,
         "max": 25.0,
-        "status": "on_time (211m early)",
-        "minutes_from_0800_wat": -211
+        "status": "on_time (245m early)",
+        "minutes_from_0800_wat": -245
       }
     },
     "gaps": [
@@ -96,14 +96,14 @@
       "greenhouse": 80,
       "lever": 26,
       "ashby": 42,
-      "smartrecruiters": 28,
+      "smartrecruiters": 29,
       "workable": 26,
-      "personio": 38
+      "personio": 37
     },
     "rotation_mode": "sequential",
     "reasons": [
       "Bandit boosted high-yield ATS budgets: greenhouse->80.",
-      "Bandit shifted slow/low-yield ATS to exploration floor: lever->26, smartrecruiters->28, workable->26."
+      "Bandit shifted slow/low-yield ATS to exploration floor: lever->26, smartrecruiters->29, workable->26."
     ]
   }
 }
