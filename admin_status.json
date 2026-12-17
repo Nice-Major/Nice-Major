@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-16T02:54:37.644135+00:00",
-  "date": "2026-12-16",
+  "updated_at": "2026-12-17T06:50:27.663175+00:00",
+  "date": "2026-12-17",
   "dry_run": false,
   "mode_badge": "[LIVE]",
   "goal_summary": {
@@ -55,20 +55,20 @@
     "overall_score": 95.0,
     "grade": "A",
     "is_dry_run": false,
-    "prior_7d_avg": 91.4,
-    "trend_delta": 3.6,
+    "prior_7d_avg": 95.0,
+    "trend_delta": 0.0,
     "goals": {
       "g1_discovery_eligibility": {
         "score": 25.0,
         "max": 25.0,
-        "eligible": 163,
-        "unique_companies": 14
+        "eligible": 136,
+        "unique_companies": 9
       },
       "g2_filtering_ranking": {
         "score": 25.0,
         "max": 25.0,
-        "top_score": 91.55,
-        "score_spread": 17.68
+        "top_score": 91.12,
+        "score_spread": 30.92
       },
       "g3_tailoring_quality": {
         "score": 20.0,
@@ -80,8 +80,8 @@
       "g4_delivery_sla_0800_wat": {
         "score": 25.0,
         "max": 25.0,
-        "status": "on_time (245m early)",
-        "minutes_from_0800_wat": -245
+        "status": "on_time (10m early)",
+        "minutes_from_0800_wat": -10
       }
     },
     "gaps": [
